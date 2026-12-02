@@ -42,12 +42,12 @@ type UserModelInterface interface {
 }
 
 type User struct {
-	ID             int
+	Created        time.Time
 	Name           string
 	Email          string
 	Roles          string
 	HashedPassword []byte
-	Created        time.Time
+	ID             int
 }
 
 type UserModel struct {

@@ -2,3 +2,4 @@
 
 - Updated packages
 - Updated packages
+- Reorder fields in User struct
