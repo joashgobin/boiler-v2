@@ -16,12 +16,12 @@ import (
 )
 
 type SafeImage struct {
+	startTime         time.Time
 	SrcPath           string
 	intermediatePath  string
-	intermediateWidth int
 	outputPath        string
+	intermediateWidth int
 	outputWidth       int
-	startTime         time.Time
 }
 
 func GetImageDimensions(imgPath string) (int, int) {

@@ -13,8 +13,8 @@ import (
 
 type RedirectBuilder struct {
 	context fiber.Ctx
-	message string
 	flash   *FlashModel
+	message string
 }
 
 // Redirect back to the previous route

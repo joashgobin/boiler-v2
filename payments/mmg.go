@@ -30,8 +30,8 @@ import (
 // Contains user email, merchant number, purchase description and cost, and purchase type
 type MMGCheckout struct {
 	UserEmail           string
-	MerchantNumber      int
 	PurchaseDescription string
+	MerchantNumber      int
 	Cost                float64
 	PurchaseType        PurchaseType
 }
@@ -84,17 +84,17 @@ var _ MMGInterface = (*MMGModel)(nil)
 type Environment struct {
 	ID                   string                `json:"id"`
 	Name                 string                `json:"name"`
-	Values               []EnvironmentVariable `json:"values"`
 	PostmanVariableScope string                `json:"_postman_variable_scope"`
 	PostmanExportedAt    string                `json:"_postman_exported_at"`
 	PostmanExportedUsing string                `json:"_postman_exported_using"`
+	Values               []EnvironmentVariable `json:"values"`
 }
 
 // EnvironmentVariable represents a single environment variable
 type EnvironmentVariable struct {
+	Type    *string `json:"type"`
 	Key     string  `json:"key"`
 	Value   string  `json:"value"`
-	Type    *string `json:"type"` // Pointer to handle optional field
 	Enabled bool    `json:"enabled"`
 }
 
@@ -134,12 +134,12 @@ type MMGTransaction struct {
 	Reference   string
 	Source      string
 	Destination string
-	Amount      float64
 	Currency    string
 	Category    string
 	Status      string
-	Merchant    int
 	ExternalID  string
+	Amount      float64
+	Merchant    int
 }
 
 // Config holds application configuration
@@ -158,8 +158,8 @@ type TokenParams struct {
 	MerchantID            string `json:"merchantId"`
 	MerchantTransactionID string `json:"merchantTransactionId"`
 	ProductDescription    string `json:"productDescription"`
-	RequestInitiationTime int64  `json:"requestInitiationTime"`
 	MerchantName          string `json:"merchantName"`
+	RequestInitiationTime int64  `json:"requestInitiationTime"`
 }
 
 func getTransactionMeta(data []byte) (string, error) {
@@ -1019,13 +1019,13 @@ type MMGProduct struct {
 }
 
 type MMGPurchase struct {
-	ID          int
+	Timestamp   time.Time
 	User        string
 	Description string
-	Amount      float64
-	Timestamp   time.Time
 	Currency    string
 	Type        string
+	ID          int
+	Amount      float64
 }
 
 type MMGWallet struct {

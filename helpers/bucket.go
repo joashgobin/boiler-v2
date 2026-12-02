@@ -24,13 +24,13 @@ import (
 type BucketManager struct {
 	client      *s3.Client
 	presigner   *s3.PresignClient
-	bucketName  string
-	publicURL   string
 	config      *aws.Config
 	bank        *Bank
+	bucketName  string
+	publicURL   string
+	cacheKeys   []string
 	cacheExpiry time.Duration
 	mu          sync.Mutex
-	cacheKeys   []string
 }
 
 type BucketManagerInterface interface {
@@ -155,11 +155,11 @@ func (bm *BucketManager) GetBuckets() []string {
 }
 
 type Object struct {
-	Key          string    `json:"Key"`
 	LastModified time.Time `json:"LastModified"`
-	Size         int       `json:"Size"`
+	Key          string    `json:"Key"`
 	URL          string
 	Name         string
+	Size         int `json:"Size"`
 	IsFolder     bool
 }
 

@@ -31,11 +31,11 @@ type MailModel struct {
 }
 
 type MagicLink struct {
-	ID      int
 	Email   string
 	Purpose string
 	Value   string
 	Result  string
+	ID      int
 	Used    bool
 }
 
@@ -119,12 +119,12 @@ func sendEmail(to string, subject string, body string, bcc string, wg *sync.Wait
 */
 
 type Mail struct {
-	ID        int
 	Recipient string
-	CC        sql.NullString
-	BCC       sql.NullString
 	Subject   string
 	Body      string
+	CC        sql.NullString
+	BCC       sql.NullString
+	ID        int
 }
 
 type MailInterface interface {

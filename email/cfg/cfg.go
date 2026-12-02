@@ -6,14 +6,14 @@ import (
 )
 
 type MailConfig struct {
-	Recipients []string
+	WaitGroup  *sync.WaitGroup
 	Sender     string
 	SenderName string
-	Cc         []string
-	Bcc        []string
 	Subject    string
 	Body       string
-	WaitGroup  *sync.WaitGroup
+	Recipients []string
+	Cc         []string
+	Bcc        []string
 }
 
 type MailOption func(*MailConfig)

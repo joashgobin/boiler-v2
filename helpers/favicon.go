@@ -24,10 +24,10 @@ type Icons []Icon
 type WebManifest struct {
 	Name            string `json:"name"`
 	ShortName       string `json:"short_name"`
-	Icons           Icons  `json:"icons"`
 	ThemeColor      string `json:"theme_color"`
 	BackgroundColor string `json:"background_color"`
 	Display         string `json:"display"`
+	Icons           Icons  `json:"icons"`
 }
 
 func generateWebManifest(dstPath, siteName, themeColor, displayMode string) {

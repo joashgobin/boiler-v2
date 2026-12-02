@@ -48,50 +48,45 @@ import (
 )
 
 type Base struct {
-	// public variables
-	DB           *sql.DB
-	Store        *session.Store
-	Engine       *html.Engine
-	WaitGroup    *sync.WaitGroup
+	Files        helpers.FilesInterface
+	Users        models.UserModelInterface
+	SiteMap      helpers.SitemapInterface
+	QR           helpers.QRInterface
+	Mail         email.MailInterface
+	MMG          payments.MMGInterface
+	Shelf        helpers.ShelfInterface
 	ImageChannel *chan *helpers.SafeImage
+	Bank         *helpers.Bank
+	cmpLru       *helpers.LRU[string]
+	Store        *session.Store
+	DB           *sql.DB
+	Flash        *helpers.FlashModel
+	WaitGroup    *sync.WaitGroup
+	Engine       *html.Engine
 	Anchor       string
-
-	// public interfaces
-	Users   models.UserModelInterface
-	Shelf   helpers.ShelfInterface
-	Flash   *helpers.FlashModel
-	Files   helpers.FilesInterface
-	Bank    *helpers.Bank
-	MMG     payments.MMGInterface
-	Mail    email.MailInterface
-	QR      helpers.QRInterface
-	SiteMap helpers.SitemapInterface
-
-	// private variables
-	isProd    bool
-	isPrefork bool
-	domain    string
-	port      string
-	cmpLru    *helpers.LRU[string]
+	domain       string
+	port         string
+	isPrefork    bool
+	isProd       bool
 }
 
 type AppConfig struct {
+	FuncMap                map[string]any
+	SiteInfo               *map[string]string
+	Templates              *embed.FS
 	User                   string
 	IP                     string
 	Port                   string
 	AppName                string
-	FuncMap                map[string]any
-	IsProduction           bool
-	ReduceMemoryUsage      bool
-	ReadBufferSize         int
 	BodyLimit              int
+	ReadBufferSize         int
 	ReadTimeout            time.Duration
 	WriteTimeout           time.Duration
-	EnablePrefork          bool
 	SessionIdleTimeout     time.Duration
 	SessionAbsoluteTimeout time.Duration
-	Templates              *embed.FS
-	SiteInfo               *map[string]string
+	EnablePrefork          bool
+	ReduceMemoryUsage      bool
+	IsProduction           bool
 	SkipMiddleware         bool
 }
 
@@ -343,8 +338,8 @@ func showElapsed(description string, start time.Time) {
 }
 
 type KeyedMutexPool struct {
-	mu    sync.Mutex
 	locks map[string]*sync.Mutex
+	mu    sync.Mutex
 }
 
 func NewKeyedMutexPool() *KeyedMutexPool {
