@@ -4,3 +4,4 @@
 - Updated packages
 - Reorder fields in User struct
 - Align fields in various structs
+- Updated linting

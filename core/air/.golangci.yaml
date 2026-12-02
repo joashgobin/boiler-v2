@@ -16,3 +16,8 @@ linters:
     - nilnil
     - staticcheck
     - unparam
+
+  settings:
+    govet:
+      enable:
+        - fieldalignment
