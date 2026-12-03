@@ -5,14 +5,14 @@ go 1.27.4
 require (
 	github.com/a-h/templ v0.3.1118
 	github.com/aws/aws-sdk-go-v2 v1.49.0
-	github.com/aws/aws-sdk-go-v2/config v1.33.25
+	github.com/aws/aws-sdk-go-v2/config v1.33.26
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
 	github.com/elastic/go-freelru v0.16.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/gofiber/storage/valkey v0.5.0
-	github.com/gofiber/template/html/v3 v3.1.1
+	github.com/gofiber/template/html/v3 v3.1.2
 	github.com/molecule-man/go-brrr v1.3.1
 	github.com/orisano/wyhash v1.1.0
 	github.com/pahanini/go-sitemap-generator v0.0.0-20161102132113-fe0794d1e806
@@ -48,7 +48,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/gofiber/schema v1.11.1 // indirect
-	github.com/gofiber/template/v2 v2.1.7 // indirect
+	github.com/gofiber/template/v2 v2.1.8 // indirect
 	github.com/gofiber/utils/v2 v2.6.6 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
