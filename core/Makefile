@@ -108,6 +108,12 @@ user:
 	@-figlet "Create user"
 	sh ./remote/create_fiber_user.sh
 
+## user/remote: create fiber user on remote machine
+.PHONY: user/remote
+user/remote: deploy/static
+	@-figlet "Create user"
+	@ssh -t ${username}@${production_host_ip} "cd ~/${project_name}/ && sh ./remote/create_fiber_user.sh"
+
 ## up: create app database
 .PHONY: up
 up:

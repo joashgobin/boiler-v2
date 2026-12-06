@@ -482,15 +482,20 @@ FLUSH PRIVILEGES;
 
 	`, "remote/create_fiber_user.sql")
 
-		helpers.SaveTextToDirectory(`
-read -p "Enter password for user: " DB_PASSWORD
-echo "Setting environment variable FIBER_USER_URI"
-grep -q FIBER_USER_URI /etc/environment || echo "FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a /etc/environment
-grep -q FIBER_USER_URI ~/.bashrc || echo "export FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a ~/.bashrc
-cat ./remote/create_fiber_user.sql | sed "s/USER_PWD/$DB_PASSWORD/g" | sudo mysql
-exec bash
+		/*
+					helpers.SaveTextToDirectory(`
+			read -p "Enter password for user: " DB_PASSWORD
+			echo "Setting environment variable FIBER_USER_URI"
+			grep -q FIBER_USER_URI /etc/environment || echo "FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a /etc/environment
+			grep -q FIBER_USER_URI ~/.bashrc || echo "export FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a ~/.bashrc
+			cat ./remote/create_fiber_user.sql | sed "s/USER_PWD/$DB_PASSWORD/g" | sudo mysql
+			exec bash
 
-			`, "remote/create_fiber_user.sh")
+						`, "remote/create_fiber_user.sh")
+		*/
+		helpers.FileSubstitute(filepath.Dir(coreDir)+"/air/create-fiber-user.sh", "remote/create_fiber_user.sh", map[string]string{
+			"user": config.User,
+		})
 	}
 
 	if !fiber.IsChild() {
