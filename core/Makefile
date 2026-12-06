@@ -147,3 +147,13 @@ prof/heap:
 	@-figlet "Prof/heap"
 	@-curl http://localhost:<port>/profiler/debug/pprof/heap > heap.pprof
 	@-go tool pprof heap.pprof
+
+## align: check for possible fixes to struct alignment
+.PHONY: align
+align:
+	fieldalignment ./...
+
+## align/fix: apply struct alignment fixes
+.PHONY: align/fix
+align/fix:
+	fieldalignment -fix ./...
