@@ -483,7 +483,7 @@ FLUSH PRIVILEGES;
 	`, "remote/create_fiber_user.sql")
 
 		helpers.SaveTextToDirectory(`
-			read -p "Enter password for user: " DB_PASSWORD
+read -p "Enter password for user: " DB_PASSWORD
 echo "Setting environment variable FIBER_USER_URI"
 grep -q FIBER_USER_URI /etc/environment || echo "FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a /etc/environment
 grep -q FIBER_USER_URI ~/.bashrc || echo "export FIBER_USER_URI='fiber_user:${DB_PASSWORD}@tcp(localhost:3306)/'" | sudo tee -a ~/.bashrc
