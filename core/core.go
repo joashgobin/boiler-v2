@@ -25,7 +25,7 @@ import (
 
 	"github.com/gofiber/fiber/v3/extractors"
 
-	"github.com/gofiber/fiber/v3/middleware/static"
+	// "github.com/gofiber/fiber/v3/middleware/static"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/log"
@@ -1317,12 +1317,8 @@ FLUSH PRIVILEGES;
 	// init fiber logger format
 	app.Use(logger.New(logger.Config{
 		Format: "[${ip}]:${port} ${latency} -> ${status} - ${method} ${path}\n",
-		/*
-			Skip: func(c fiber.Ctx) bool {
-				return config.IsProduction
-			},
-		*/
 	}))
+
 	f, err := os.OpenFile(config.AppName+".log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
 	iw := io.MultiWriter(os.Stdout, f)
 	log.SetOutput(iw)
@@ -1406,24 +1402,36 @@ FLUSH PRIVILEGES;
 	}
 
 	if !config.IsProduction {
-		// init static file serving
-		app.Get("/static/*", static.New("./static", static.Config{
-			Compress:      false,
-			ByteRange:     true,
-			Browse:        true,
-			IndexNames:    []string{"index.html"},
-			CacheDuration: 31536000 * time.Second,
-			MaxAge:        31536000,
-		}))
 
-		app.Get("/uploads/*", static.New("./uploads", static.Config{
-			Compress:      false,
-			ByteRange:     true,
-			Browse:        true,
-			IndexNames:    []string{"index.html"},
-			CacheDuration: 31536000 * time.Second,
-			MaxAge:        31536000,
-		}))
+		app.Get("/static/*", func(c fiber.Ctx) error {
+			return c.SendFile("./static/" + c.Params("*"))
+		})
+		// init static file serving
+		/*
+			app.Get("/static/*", static.New("./static", static.Config{
+				Compress:      false,
+				ByteRange:     true,
+				Browse:        true,
+				IndexNames:    []string{"index.html"},
+				CacheDuration: 31536000 * time.Second,
+				MaxAge:        31536000,
+					NotFoundHandler: func(c fiber.Ctx) error {
+						fmt.Printf("[STATIC 404] Method=%s Path=%s Wildcard=%s\n", c.Method(), c.Path(), c.Params("*"))
+						wd, _ := os.Getwd()
+						fmt.Printf("[STATIC 404] WD=%s | Looking for=%s\n", wd, filepath.Join("./static", c.Params("*")))
+						return c.Status(fiber.StatusNotFound).SendString("Asset not found")
+					},
+			}))
+
+			app.Get("/uploads/*", static.New("./uploads", static.Config{
+				Compress:      false,
+				ByteRange:     true,
+				Browse:        true,
+				IndexNames:    []string{"index.html"},
+				CacheDuration: 31536000 * time.Second,
+				MaxAge:        31536000,
+			}))
+		*/
 	}
 
 	if config.Templates == nil {
