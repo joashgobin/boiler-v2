@@ -48,6 +48,7 @@ type User struct {
 	Roles          string
 	HashedPassword []byte
 	ID             int
+	Meta           map[string]any
 }
 
 type UserModel struct {

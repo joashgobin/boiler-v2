@@ -113,6 +113,7 @@ func (flash *FlashModel) RegisterType(value any) {
 
 // Get returns the value for a key if exists in the current session otherwise the default value specified
 func (flash *FlashModel) Get[T any](c fiber.Ctx, key string, defaultValue T) T {
+
 	// check for value in locals
 	if localsCast, ok := c.Locals(key).(T); ok {
 		return localsCast
@@ -142,12 +143,12 @@ func castTo[T any](value any, exampleValue T) (T, bool) {
 
 // GetMany returns the values for specified keys, otherwise returns the defaults
 func (flash *FlashModel) GetMany(c fiber.Ctx, defaults map[string]any) map[string]any {
-	// start := time.Now()
+
 	values := make(map[string]any, len(defaults))
 	sess, err := flash.store.Get(c)
 	defer sess.Release()
 	if err != nil {
-		// fmt.Println("• flash get many default:",time.Since(start))
+		// fmt.Println("• flash get many default:", time.Since(start))
 		return defaults
 	}
 	for key, def := range defaults {
@@ -161,7 +162,7 @@ func (flash *FlashModel) GetMany(c fiber.Ctx, defaults map[string]any) map[strin
 		}
 		values[key] = castedValue
 	}
-	// fmt.Println("• flash get many values:",time.Since(start))
+	// fmt.Println("• flash get many values:", time.Since(start))
 	return values
 }
 
@@ -181,17 +182,21 @@ func (flash *FlashModel) Set(c fiber.Ctx, key string, value any) error {
 
 // SetMany sets/updates multiple values for keys associated with the current session
 func (flash *FlashModel) SetMany(c fiber.Ctx, pairs map[string]any) error {
+	// start := time.Now()
+
 	sess, err := flash.store.Get(c)
 	defer sess.Release()
 	if err != nil {
 		return err
 	}
 	for key, value := range pairs {
+		// fmt.Printf("current: %v (%v)\n", sess.Get(key), time.Since(start))
 		sess.Set(key, value)
 	}
 	if err := sess.Save(); err != nil {
 		return err
 	}
+	// fmt.Printf("set many (%v values): %v\n", len(pairs), time.Since(start))
 	return nil
 }
 
