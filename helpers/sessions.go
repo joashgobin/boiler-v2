@@ -182,6 +182,10 @@ func (flash *FlashModel) Set(c fiber.Ctx, key string, value any) error {
 
 // SetMany sets/updates multiple values for keys associated with the current session
 func (flash *FlashModel) SetMany(c fiber.Ctx, pairs map[string]any) error {
+	/*
+		fmt.Println(c.Locals("user"))
+		fmt.Println(pairs)
+	*/
 	// start := time.Now()
 
 	sess, err := flash.store.Get(c)
