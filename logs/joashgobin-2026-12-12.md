@@ -5,3 +5,4 @@
 - Move session values storage into user struct
 - Optimize checking in get many for flash
 - Updated field alignment for user struct
+- Tweaks

@@ -7,7 +7,6 @@ import (
 	"embed"
 	"encoding/gob"
 	"fmt"
-	"html/template"
 	ht "html/template"
 	"io"
 	"mime"
@@ -149,7 +148,7 @@ func (base *Base) RenderTempl(c fiber.Ctx, cmp templ.Component, input ...fiber.M
 }
 
 func (base *Base) RenderString(c fiber.Ctx, htmlString string) error {
-	tmpl, err := template.New("webpage").Funcs(base.Engine.Funcmap).Parse(htmlString)
+	tmpl, err := ht.New("webpage").Funcs(base.Engine.Funcmap).Parse(htmlString)
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
@@ -167,7 +166,7 @@ func (base *Base) RenderString(c fiber.Ctx, htmlString string) error {
 
 func (base *Base) GetTemplateString(htmlString string) string {
 	// now := time.Now()
-	tmpl, err := template.New("webpage").Funcs(base.Engine.Funcmap).Parse(htmlString)
+	tmpl, err := ht.New("webpage").Funcs(base.Engine.Funcmap).Parse(htmlString)
 	// log.Infof("get template string time: %v", time.Since(now).Microseconds())
 	if err != nil {
 		return ""
