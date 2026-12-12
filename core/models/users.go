@@ -43,12 +43,12 @@ type UserManagerInterface interface {
 
 type User struct {
 	Created        time.Time
+	Meta           map[string]any
 	Name           string
 	Email          string
 	Roles          string
 	HashedPassword []byte
 	ID             int
-	Meta           map[string]any
 }
 
 type UserManager struct {
