@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -113,10 +114,22 @@ func (flash *Flash) RegisterType(value any) {
 
 // Get returns the value for a key if exists in the current session otherwise the default value specified
 func (flash *Flash) Get[T any](c fiber.Ctx, key string, defaultValue T) T {
+	// start := time.Now()
 
 	// check for value in locals
 	if localsCast, ok := c.Locals(key).(T); ok {
+		// fmt.Printf("get from locals: %v (%v)\n", key, time.Since(start))
 		return localsCast
+	}
+
+	// check for value in user meta
+	if user, ok := c.Locals("user").(User); ok {
+		if val, exists := user.Meta[key]; exists {
+			// fmt.Printf("get from user meta: %v (%v)\n", key, time.Since(start))
+			if userMetaCast, ok := val.(T); ok {
+				return userMetaCast
+			}
+		}
 	}
 
 	// access value through session store
@@ -127,12 +140,14 @@ func (flash *Flash) Get[T any](c fiber.Ctx, key string, defaultValue T) T {
 	}
 	value := sess.Get(key)
 	if value == nil {
+		// fmt.Printf("get from default: %v (%v)\n", key, time.Since(start))
 		return defaultValue
 	}
 	castedValue, ok := value.(T)
 	if !ok {
 		return defaultValue
 	}
+	// fmt.Printf("get from session: %v (%v)\n", key, time.Since(start))
 	return castedValue
 }
 
@@ -143,31 +158,46 @@ func castTo[T any](value any, exampleValue T) (T, bool) {
 
 // GetMany returns the values for specified keys, otherwise returns the defaults
 func (flash *Flash) GetMany(c fiber.Ctx, defaults map[string]any) map[string]any {
-
+	// start := time.Now()
 	values := make(map[string]any, len(defaults))
-	sess, err := flash.store.Get(c)
-	defer sess.Release()
-	if err != nil {
-		// fmt.Println("• flash get many default:", time.Since(start))
-		return defaults
-	}
+
 	for key, def := range defaults {
-		value := sess.Get(key)
-		if value == nil {
-			continue
-		}
-		castedValue, ok := castTo(value, def)
-		if !ok {
-			continue
-		}
-		values[key] = castedValue
+		// fmt.Printf("get many values: %v otherwise %v\n", key, def)
+		values[key] = flash.Get(c, key, def)
 	}
-	// fmt.Println("• flash get many values:", time.Since(start))
+	// fmt.Printf("get many (%v values): %v\n", len(defaults), time.Since(start))
 	return values
 }
 
-// Set sets/updates value for key
-func (flash *Flash) Set(c fiber.Ctx, key string, value any) error {
+// Set sets/updates value for key in user meta
+func (flash *Flash) Set(c fiber.Ctx, key string, value any) {
+	// start := time.Now()
+	if key == "user" {
+		flash.set(c, "user", value)
+		return
+	}
+	user := flash.getUser(c)
+	if len(user.Meta) == 0 {
+		user.Meta = make(map[string]any, 1)
+	}
+
+	updated := false
+	if userValue, exists := user.Meta[key]; exists {
+		if !reflect.DeepEqual(userValue, value) {
+			user.Meta[key] = value
+			updated = true
+		}
+	} else {
+		user.Meta[key] = value
+		updated = true
+	}
+	if updated {
+		flash.set(c, "user", user)
+		// fmt.Printf("set: %v (%v)\n", key, time.Since(start))
+	}
+}
+
+func (flash *Flash) set(c fiber.Ctx, key string, value any) error {
 	sess, err := flash.store.Get(c)
 	defer sess.Release()
 	if err != nil {
@@ -180,6 +210,10 @@ func (flash *Flash) Set(c fiber.Ctx, key string, value any) error {
 	return nil
 }
 
+func (flash *Flash) getUser(c fiber.Ctx) User {
+	return flash.Get[User](c, "user", User{})
+}
+
 // SetMany sets/updates multiple values for keys associated with the current session
 func (flash *Flash) SetMany(c fiber.Ctx, pairs map[string]any) error {
 	/*
@@ -188,19 +222,28 @@ func (flash *Flash) SetMany(c fiber.Ctx, pairs map[string]any) error {
 	*/
 	// start := time.Now()
 
-	sess, err := flash.store.Get(c)
-	defer sess.Release()
-	if err != nil {
-		return err
+	user := flash.getUser(c)
+	if len(user.Meta) == 0 {
+		user.Meta = make(map[string]any, len(pairs))
 	}
+	// fmt.Println("user meta:", user.Meta)
+
+	updated := false
 	for key, value := range pairs {
-		// fmt.Printf("current: %v (%v)\n", sess.Get(key), time.Since(start))
-		sess.Set(key, value)
+		if userValue, exists := user.Meta[key]; exists {
+			if !reflect.DeepEqual(userValue, value) {
+				user.Meta[key] = value
+				updated = true
+			}
+		} else {
+			user.Meta[key] = value
+			updated = true
+		}
 	}
-	if err := sess.Save(); err != nil {
-		return err
+	if updated {
+		flash.set(c, "user", user)
+		// fmt.Printf("set many (%v values): %v\n", len(pairs), time.Since(start))
 	}
-	// fmt.Printf("set many (%v values): %v\n", len(pairs), time.Since(start))
 	return nil
 }
 

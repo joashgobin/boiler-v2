@@ -2,3 +2,4 @@
 
 - Updated packages
 - Refactor flash and user managers
+- Move session values storage into user struct
