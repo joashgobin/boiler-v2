@@ -566,6 +566,15 @@ func ValidateConfig(config any) error {
 	return nil
 }
 
+func CastWithExample[T any](value any, example T) (T, bool) {
+	var def T
+	newValue, ok := value.(T)
+	if !ok {
+		return def, ok
+	}
+	return newValue, ok
+}
+
 func Cast[T any](value any) T {
 	var def T
 	newValue, ok := value.(T)

@@ -10,6 +10,7 @@ import (
 	"github.com/gofiber/fiber/v3/log"
 	"github.com/gofiber/fiber/v3/middleware/csrf"
 	"github.com/gofiber/fiber/v3/middleware/session"
+	"github.com/joashgobin/boiler-v2/helpers"
 )
 
 type RedirectBuilder struct {
@@ -162,8 +163,37 @@ func (flash *Flash) GetMany(c fiber.Ctx, defaults map[string]any) map[string]any
 	values := make(map[string]any, len(defaults))
 
 	for key, def := range defaults {
-		// fmt.Printf("get many values: %v otherwise %v\n", key, def)
-		values[key] = flash.Get(c, key, def)
+		// check for value in user meta
+		if user, ok := c.Locals("user").(User); ok {
+			if val, exists := user.Meta[key]; exists {
+				// fmt.Printf("get from user meta: %v (%v)\n", key, time.Since(start))
+				if userMetaCast, ok := helpers.CastWithExample(val, def); ok {
+					values[key] = userMetaCast
+					continue
+				}
+			}
+		}
+
+		// access value through session store
+		sess, err := flash.store.Get(c)
+		defer sess.Release()
+		if err != nil {
+			values[key] = def
+			continue
+		}
+		value := sess.Get(key)
+		if value == nil {
+			// fmt.Printf("get from default: %v (%v)\n", key, time.Since(start))
+			values[key] = def
+			continue
+		}
+		castedValue, ok := helpers.CastWithExample(value, def)
+		if !ok {
+			values[key] = def
+			continue
+		}
+		// fmt.Printf("get from session: %v (%v)\n", key, time.Since(start))
+		values[key] = castedValue
 	}
 	// fmt.Printf("get many (%v values): %v\n", len(defaults), time.Since(start))
 	return values
