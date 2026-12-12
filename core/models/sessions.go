@@ -1,4 +1,4 @@
-package helpers
+package models
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 
 type RedirectBuilder struct {
 	context fiber.Ctx
-	flash   *FlashModel
+	flash   *Flash
 	message string
 }
 
@@ -46,17 +46,17 @@ func (rb RedirectBuilder) Checkpoint(checkpointName string) error {
 	return rb.context.Redirect().WithInput().With("message", rb.message).With("checkpoint", "Returning to: "+strings.ReplaceAll(checkpointName, "-", " ")).To(checkpoint)
 }
 
-type FlashModel struct {
+type Flash struct {
 	store               *session.Store
 	checkpointFallbacks map[string]string
 }
 
-func NewFlashModel(newStore *session.Store) *FlashModel {
-	return &FlashModel{store: newStore, checkpointFallbacks: make(map[string]string)}
+func NewFlash(newStore *session.Store) *Flash {
+	return &Flash{store: newStore, checkpointFallbacks: make(map[string]string)}
 }
 
 // Get checkpoint stored in user session otherwise return fallback
-func (flash *FlashModel) getCheckpoint(c fiber.Ctx, checkpointName string) string {
+func (flash *Flash) getCheckpoint(c fiber.Ctx, checkpointName string) string {
 	finalReturn := "/"
 	fallback, exists := flash.checkpointFallbacks[checkpointName]
 
@@ -86,12 +86,12 @@ func (flash *FlashModel) getCheckpoint(c fiber.Ctx, checkpointName string) strin
 }
 
 // Create checkpoint along with its fallback URL
-func (flash *FlashModel) CreateCheckpoint(checkpointName string, fallbackURL string) {
+func (flash *Flash) CreateCheckpoint(checkpointName string, fallbackURL string) {
 	flash.checkpointFallbacks[checkpointName] = fallbackURL
 }
 
 // Prefetch indicates to the browser a set of url enpoints to prefetch upon visiting the current handler
-func (flash *FlashModel) Prefetch(c fiber.Ctx, urls ...string) {
+func (flash *Flash) Prefetch(c fiber.Ctx, urls ...string) {
 	var urlChunk strings.Builder
 	for i := range urls {
 		urlChunk.WriteString(`<link rel="prefetch" href="`)
@@ -102,17 +102,17 @@ func (flash *FlashModel) Prefetch(c fiber.Ctx, urls ...string) {
 }
 
 // KeepCached indicates to the browser how long the current handler response should be cached
-func (flash *FlashModel) KeepCached(c fiber.Ctx, maxAge int) {
+func (flash *Flash) KeepCached(c fiber.Ctx, maxAge int) {
 	c.Set("Cache-Control", fmt.Sprintf("private,max-age=%d", maxAge))
 }
 
 // RegisterType registers a new data type for use in session
-func (flash *FlashModel) RegisterType(value any) {
+func (flash *Flash) RegisterType(value any) {
 	flash.store.RegisterType(value)
 }
 
 // Get returns the value for a key if exists in the current session otherwise the default value specified
-func (flash *FlashModel) Get[T any](c fiber.Ctx, key string, defaultValue T) T {
+func (flash *Flash) Get[T any](c fiber.Ctx, key string, defaultValue T) T {
 
 	// check for value in locals
 	if localsCast, ok := c.Locals(key).(T); ok {
@@ -142,7 +142,7 @@ func castTo[T any](value any, exampleValue T) (T, bool) {
 }
 
 // GetMany returns the values for specified keys, otherwise returns the defaults
-func (flash *FlashModel) GetMany(c fiber.Ctx, defaults map[string]any) map[string]any {
+func (flash *Flash) GetMany(c fiber.Ctx, defaults map[string]any) map[string]any {
 
 	values := make(map[string]any, len(defaults))
 	sess, err := flash.store.Get(c)
@@ -167,7 +167,7 @@ func (flash *FlashModel) GetMany(c fiber.Ctx, defaults map[string]any) map[strin
 }
 
 // Set sets/updates value for key
-func (flash *FlashModel) Set(c fiber.Ctx, key string, value any) error {
+func (flash *Flash) Set(c fiber.Ctx, key string, value any) error {
 	sess, err := flash.store.Get(c)
 	defer sess.Release()
 	if err != nil {
@@ -181,7 +181,7 @@ func (flash *FlashModel) Set(c fiber.Ctx, key string, value any) error {
 }
 
 // SetMany sets/updates multiple values for keys associated with the current session
-func (flash *FlashModel) SetMany(c fiber.Ctx, pairs map[string]any) error {
+func (flash *Flash) SetMany(c fiber.Ctx, pairs map[string]any) error {
 	/*
 		fmt.Println(c.Locals("user"))
 		fmt.Println(pairs)
@@ -251,7 +251,7 @@ func IncludeSessionLocals(store *session.Store) fiber.Handler {
 }
 
 // NewRedirectBuilder returns a redirect builder with dependencies configured
-func NewRedirectBuilder(flash *FlashModel, c fiber.Ctx, message string, args ...any) RedirectBuilder {
+func NewRedirectBuilder(flash *Flash, c fiber.Ctx, message string, args ...any) RedirectBuilder {
 	if len(args) > 0 {
 		message = fmt.Sprintf(message, args...)
 	}

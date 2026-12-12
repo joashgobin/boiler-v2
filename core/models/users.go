@@ -19,7 +19,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type UserModelInterface interface {
+type UserManagerInterface interface {
 	Create(name, email, password string) error
 	UpdatePassword(email, password string) error
 	// get user from database if email and password are valid
@@ -51,21 +51,21 @@ type User struct {
 	Meta           map[string]any
 }
 
-type UserModel struct {
+type UserManager struct {
 	db    *sql.DB
 	store *session.Store
 }
 
-func NewUserModel(newDB *sql.DB, newStore *session.Store) *UserModel {
-	return &UserModel{
+func NewUserManager(newDB *sql.DB, newStore *session.Store) *UserManager {
+	return &UserManager{
 		db:    newDB,
 		store: newStore,
 	}
 }
 
-var _ UserModelInterface = (*UserModel)(nil)
+var _ UserManagerInterface = (*UserManager)(nil)
 
-func (um *UserModel) Delete(userID int) error {
+func (um *UserManager) Delete(userID int) error {
 	query := `
 	DELETE FROM users
 	WHERE id = ?
@@ -84,7 +84,7 @@ func (um *UserModel) Delete(userID int) error {
 	return nil
 }
 
-func (um *UserModel) Get(userID int) User {
+func (um *UserManager) Get(userID int) User {
 	var defaultUser User
 	query := `
 	SELECT name,email,roles,created
@@ -114,7 +114,7 @@ func (u User) HasRole(role string) bool {
 	return strings.Contains(u.Roles, "|"+role+"|")
 }
 
-func (m *UserModel) GetAll(limit int) []User {
+func (m *UserManager) GetAll(limit int) []User {
 	var users []User
 	query := `
 	SELECT id,name,email,roles,created FROM users
@@ -136,7 +136,7 @@ func (m *UserModel) GetAll(limit int) []User {
 	return users
 }
 
-func (m *UserModel) ParseFromCSV(path string) error {
+func (m *UserManager) ParseFromCSV(path string) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return err
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS users (
 	`, "<appName>", appName), db)
 }
 
-func (m *UserModel) Create(name, potentialEmail, password string) error {
+func (m *UserManager) Create(name, potentialEmail, password string) error {
 	em, err := mail.ParseAddress(potentialEmail)
 	if err != nil {
 		return fmt.Errorf("create user error: parse email: %v", err)
@@ -205,7 +205,7 @@ func (m *UserModel) Create(name, potentialEmail, password string) error {
 	return nil
 }
 
-func (m *UserModel) UpdatePassword(email, password string) error {
+func (m *UserManager) UpdatePassword(email, password string) error {
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("update password generate hash error: %v", err)
@@ -222,7 +222,7 @@ func (m *UserModel) UpdatePassword(email, password string) error {
 	return nil
 }
 
-func (m *UserModel) AssignRole(email, role string) error {
+func (m *UserManager) AssignRole(email, role string) error {
 	selectStmt := `SELECT id, roles FROM users WHERE email = ?`
 
 	var roles string
@@ -260,7 +260,7 @@ func (m *UserModel) AssignRole(email, role string) error {
 	return nil
 }
 
-func (m *UserModel) RemoveRole(email, role string) error {
+func (m *UserManager) RemoveRole(email, role string) error {
 	selectStmt := `SELECT id, roles FROM users WHERE email = ?`
 
 	var roles string
@@ -298,7 +298,7 @@ func (m *UserModel) RemoveRole(email, role string) error {
 	return nil
 }
 
-func (m *UserModel) emailAuthenticate(email string) (User, error) {
+func (m *UserManager) emailAuthenticate(email string) (User, error) {
 	var user User
 	stmt := "SELECT id, name, roles FROM users WHERE email = ?"
 	err := m.db.QueryRow(stmt, email).Scan(&user.ID, &user.Name, &user.Roles)
@@ -309,7 +309,7 @@ func (m *UserModel) emailAuthenticate(email string) (User, error) {
 	return user, nil
 }
 
-func (m *UserModel) Authenticate(email, password string) (User, error) {
+func (m *UserManager) Authenticate(email, password string) (User, error) {
 	var user User
 	stmt := "SELECT id, name, roles, hashed_password FROM users WHERE email = ?"
 	err := m.db.QueryRow(stmt, email).Scan(&user.ID, &user.Name, &user.Roles, &user.HashedPassword)
@@ -332,7 +332,7 @@ func (m *UserModel) Authenticate(email, password string) (User, error) {
 	return user, nil
 }
 
-func (m *UserModel) EmailLoginAs(c fiber.Ctx, email string) (User, error) {
+func (m *UserManager) EmailLoginAs(c fiber.Ctx, email string) (User, error) {
 	user, err := m.emailAuthenticate(email)
 	if err != nil {
 		return User{}, fmt.Errorf("credentials error: %v", err)
@@ -359,7 +359,7 @@ func (m *UserModel) EmailLoginAs(c fiber.Ctx, email string) (User, error) {
 	return user, nil
 }
 
-func (m *UserModel) LoginAs(c fiber.Ctx, email, password string) (User, error) {
+func (m *UserManager) LoginAs(c fiber.Ctx, email, password string) (User, error) {
 	user, err := m.Authenticate(email, password)
 	if err != nil {
 		return User{}, fmt.Errorf("credentials error: %v", err)
@@ -384,7 +384,7 @@ func (m *UserModel) LoginAs(c fiber.Ctx, email, password string) (User, error) {
 	return user, nil
 }
 
-func (m *UserModel) LoginAsUser(c fiber.Ctx, user User) error {
+func (m *UserManager) LoginAsUser(c fiber.Ctx, user User) error {
 	sess, err := m.store.Get(c)
 	if err != nil {
 		return fmt.Errorf("get session error: %v", err)
@@ -404,7 +404,7 @@ func (m *UserModel) LoginAsUser(c fiber.Ctx, user User) error {
 	return nil
 }
 
-func (m *UserModel) Logout(c fiber.Ctx) error {
+func (m *UserManager) Logout(c fiber.Ctx) error {
 	session, err := m.store.Get(c)
 	if err != nil {
 		return err
@@ -417,14 +417,14 @@ func (m *UserModel) Logout(c fiber.Ctx) error {
 	return nil
 }
 
-func (m *UserModel) Exists(email string) (bool, error) {
+func (m *UserManager) Exists(email string) (bool, error) {
 	var exists bool
 	stmt := "SELECT EXISTS(SELECT true FROM users WHERE email = ?)"
 	err := m.db.QueryRow(stmt, email).Scan(&exists)
 	return exists, err
 }
 
-func RequireRole(role string, store *session.Store, flash *helpers.FlashModel) fiber.Handler {
+func RequireRole(role string, store *session.Store, flash *Flash) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		sess, err := store.Get(c)
 		defer sess.Release()

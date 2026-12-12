@@ -49,7 +49,7 @@ import (
 
 type Base struct {
 	Files        helpers.FilesInterface
-	Users        models.UserModelInterface
+	Users        models.UserManagerInterface
 	SiteMap      helpers.SitemapInterface
 	QR           helpers.QRInterface
 	Mail         email.MailInterface
@@ -60,7 +60,7 @@ type Base struct {
 	cmpLru       *helpers.LRU[string]
 	Store        *session.Store
 	DB           *sql.DB
-	Flash        *helpers.FlashModel
+	Flash        *models.Flash
 	WaitGroup    *sync.WaitGroup
 	Engine       *html.Engine
 	Anchor       string
@@ -233,8 +233,8 @@ func (base *Base) RenderCached(c fiber.Ctx, templatePath string, input fiber.Map
 }
 
 // Redirect is used to direct the user to another route
-func (base *Base) Redirect(c fiber.Ctx, message string, args ...any) helpers.RedirectBuilder {
-	return helpers.NewRedirectBuilder(base.Flash, c, message, args...)
+func (base *Base) Redirect(c fiber.Ctx, message string, args ...any) models.RedirectBuilder {
+	return models.NewRedirectBuilder(base.Flash, c, message, args...)
 }
 
 // Require is a middleware that ensures that a route has certain keys in its form values
@@ -1445,11 +1445,11 @@ FLUSH PRIVILEGES;
 
 	// init base
 	base := Base{
-		Users:        models.NewUserModel(db, sessionStore),
+		Users:        models.NewUserManager(db, sessionStore),
 		DB:           db,
 		Store:        sessionStore,
 		Shelf:        shelf,
-		Flash:        helpers.NewFlashModel(sessionStore),
+		Flash:        models.NewFlash(sessionStore),
 		Files:        &helpers.FilesModel{},
 		Bank:         bank,
 		MMG:          payments.NewMMG(db, bank, shelf, &wg, config.AppName),
@@ -1488,7 +1488,7 @@ FLUSH PRIVILEGES;
 			},
 		}))
 
-		app.Use(helpers.IncludeSessionLocals(sessionStore))
+		app.Use(models.IncludeSessionLocals(sessionStore))
 	}
 
 	/*
