@@ -304,12 +304,14 @@ func IncludeSessionLocals(store *session.Store) fiber.Handler {
 		updatedSession := false
 
 		if user == nil {
+			// start := time.Now()
 			if sess.Get("idleUpdated") == nil {
 				// log.Info("updated idle timeout")
 				sess.SetIdleTimeout(time.Second * 90)
 				sess.Set("idleUpdated", true)
 				updatedSession = true
 			}
+			// fmt.Println("update idle timeout:", time.Since(start))
 		}
 
 		// save session once if any changes were made
