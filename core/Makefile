@@ -154,6 +154,13 @@ prof/heap:
 	@-curl http://localhost:<port>/profiler/debug/pprof/heap > heap.pprof
 	@-go tool pprof heap.pprof
 
+## prof/allocs: profile allocations
+.PHONY: prof/allocs
+prof/allocs:
+	@-figlet "Prof/allocs"
+	@-curl http://localhost:<port>/profiler/debug/pprof/allocs?seconds=30 > mem.pprof
+	@-go tool pprof mem.pprof
+
 ## align: check for possible fixes to struct alignment
 .PHONY: align
 align:
