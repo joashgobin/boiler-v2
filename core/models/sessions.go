@@ -334,6 +334,36 @@ func IncludeSessionLocals(store *session.Store) fiber.Handler {
 	}
 }
 
+/*
+func IncludeSessionLocals(store *session.Store) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		// Always populate lightweight request locals
+		c.Locals("csrf", csrf.TokenFromContext(c))
+		c.Locals("canonical", c.OriginalURL())
+		c.Locals("_messages", c.Redirect().Messages())
+		c.Locals("old", c.Redirect().OldInputs())
+
+		// Skip Valkey lookup & gob decoding entirely if the client has no session cookie
+		if c.Cookies(store.SessionName) == "" { // Replace store.SessionName with your cookie name (default: "session_id")
+			return c.Next()
+		}
+
+		c.Set("Cache-Control", "private,max-age=0")
+
+		sess, err := store.Get(c)
+		if err != nil {
+			return err
+		}
+		defer sess.Release()
+
+		user := sess.Get("user")
+		c.Locals("user", user)
+
+		return c.Next()
+	}
+}
+*/
+
 // NewRedirectBuilder returns a redirect builder with dependencies configured
 func NewRedirectBuilder(flash *Flash, c fiber.Ctx, message string, args ...any) RedirectBuilder {
 	if len(args) > 0 {
