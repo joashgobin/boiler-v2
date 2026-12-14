@@ -350,6 +350,7 @@ func (m *UserManager) EmailLoginAs(c fiber.Ctx, email string) (User, error) {
 		return User{}, fmt.Errorf("reset session error: %v", err)
 	}
 
+	user.HashedPassword = nil
 	sess.Set("user", user)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 
@@ -374,6 +375,7 @@ func (m *UserManager) LoginAs(c fiber.Ctx, email, password string) (User, error)
 		return User{}, fmt.Errorf("reset session error: %v", err)
 	}
 
+	user.HashedPassword = nil
 	sess.Set("user", user)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 
@@ -394,6 +396,7 @@ func (m *UserManager) LoginAsUser(c fiber.Ctx, user User) error {
 		return fmt.Errorf("reset session error: %v", err)
 	}
 
+	user.HashedPassword = nil
 	sess.Set("user", user)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 

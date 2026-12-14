@@ -2,3 +2,4 @@
 
 - Updated fiber
 - Testing new locals middleware
+- Prevent hashed password from being added to user in locals
