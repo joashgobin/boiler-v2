@@ -249,7 +249,7 @@ func (flash *Flash) set(c fiber.Ctx, key string, value any) error {
 func (flash *Flash) getUser(c fiber.Ctx) User {
 	user := flash.Get[User](c, "user", User{})
 	// wipe password hash
-	user.HashedPassword = nil
+	// user.HashedPassword = nil
 	return user
 }
 
