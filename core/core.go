@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"database/sql"
@@ -67,6 +68,7 @@ type Base struct {
 	port         string
 	isPrefork    bool
 	isProd       bool
+	logFile      *os.File
 }
 
 type AppConfig struct {
@@ -289,6 +291,7 @@ func (base Base) Serve(app *fiber.App) {
 
 		base.Bank.Close()
 		close(*base.ImageChannel)
+		base.logFile.Close()
 		return nil
 	})
 
@@ -365,6 +368,23 @@ func imageWorker(workerID int, start time.Time, imageJobs <-chan *helpers.SafeIm
 		si.ProcessImage(start)
 		imageLock.Unlock()
 	}
+}
+
+type syncBufWriter struct {
+	mu sync.Mutex
+	w  *bufio.Writer
+}
+
+func (s *syncBufWriter) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.w.Write(p)
+}
+
+func (s *syncBufWriter) Flush() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.w.Flush()
 }
 
 func NewApp(config AppConfig) (*fiber.App, Base) {
@@ -1314,13 +1334,28 @@ FLUSH PRIVILEGES;
 	})
 
 	// init fiber logger format
+	logFile, err := os.OpenFile(config.AppName+".log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	bufferedOutput := &syncBufWriter{
+		w: bufio.NewWriterSize(io.MultiWriter(os.Stdout, logFile), 64*1024),
+	}
+	defer bufferedOutput.Flush()
+
 	app.Use(logger.New(logger.Config{
 		Format: "[${ip}]:${port} ${latency} -> ${status} - ${method} ${path}\n",
+		Stream: bufferedOutput,
 	}))
 
-	f, err := os.OpenFile(config.AppName+".log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
-	iw := io.MultiWriter(os.Stdout, f)
-	log.SetOutput(iw)
+	go func() {
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+		for range ticker.C {
+			_ = bufferedOutput.Flush()
+		}
+	}()
 
 	// init fiber session middleware
 	sessEx := extractors.FromCookie("__Host-session_id_local_" + config.AppName + "_")
@@ -1444,6 +1479,7 @@ FLUSH PRIVILEGES;
 
 	// init base
 	base := Base{
+		logFile:      logFile,
 		Users:        models.NewUserManager(db, sessionStore),
 		DB:           db,
 		Store:        sessionStore,
