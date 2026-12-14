@@ -5,3 +5,4 @@
 - Prevent hashed password from being added to user in locals
 - Tweaks
 - Updated app
+- Updated packages
