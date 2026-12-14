@@ -141,6 +141,9 @@ type Response struct {
 
 	bodyRaw []byte
 
+	// completionCallback is called by Reset, see SetCompletionCallback.
+	completionCallback func()
+
 	// vec backs the header and body pair handed to writev, inline so that
 	// forming it costs no allocation; bufs is the slice WriteTo consumes.
 	vec  [2][]byte
@@ -815,20 +818,26 @@ func (req *Request) BodyUncompressed() ([]byte, error) {
 func (req *Request) BodyUncompressedWithLimit(maxBodySize int) ([]byte, error) {
 	// Content codings are case-insensitive, see RFC 9110, section 8.4.1.
 	ce := req.Header.ContentEncoding()
+	var decode func(int) ([]byte, error)
 	switch {
 	case len(ce) == 0:
 		return req.Body(), nil
 	case caseInsensitiveCompare(ce, strDeflate):
-		return req.BodyInflateWithLimit(maxBodySize)
+		decode = req.BodyInflateWithLimit
 	case caseInsensitiveCompare(ce, strGzip):
-		return req.BodyGunzipWithLimit(maxBodySize)
+		decode = req.BodyGunzipWithLimit
 	case caseInsensitiveCompare(ce, strBr):
-		return req.BodyUnbrotliWithLimit(maxBodySize)
+		decode = req.BodyUnbrotliWithLimit
 	case caseInsensitiveCompare(ce, strZstd):
-		return req.BodyUnzstdWithLimit(maxBodySize)
+		decode = req.BodyUnzstdWithLimit
 	default:
 		return nil, ErrContentEncodingUnsupported
 	}
+	if body := req.Body(); len(body) == 0 {
+		// An empty body has nothing to decode.
+		return body, nil
+	}
+	return decode(maxBodySize)
 }
 
 // BodyUncompressed returns body data and if needed decompresses it from gzip,
@@ -858,20 +867,27 @@ func (resp *Response) BodyUncompressed() ([]byte, error) {
 func (resp *Response) BodyUncompressedWithLimit(maxBodySize int) ([]byte, error) {
 	// Content codings are case-insensitive, see RFC 9110, section 8.4.1.
 	ce := resp.Header.ContentEncoding()
+	var decode func(int) ([]byte, error)
 	switch {
 	case len(ce) == 0:
 		return resp.Body(), nil
 	case caseInsensitiveCompare(ce, strDeflate):
-		return resp.BodyInflateWithLimit(maxBodySize)
+		decode = resp.BodyInflateWithLimit
 	case caseInsensitiveCompare(ce, strGzip):
-		return resp.BodyGunzipWithLimit(maxBodySize)
+		decode = resp.BodyGunzipWithLimit
 	case caseInsensitiveCompare(ce, strBr):
-		return resp.BodyUnbrotliWithLimit(maxBodySize)
+		decode = resp.BodyUnbrotliWithLimit
 	case caseInsensitiveCompare(ce, strZstd):
-		return resp.BodyUnzstdWithLimit(maxBodySize)
+		decode = resp.BodyUnzstdWithLimit
 	default:
 		return nil, ErrContentEncodingUnsupported
 	}
+	if body := resp.Body(); len(body) == 0 {
+		// An empty body has nothing to decode. The response to a HEAD
+		// request carries the Content-Encoding of a GET but no body.
+		return body, nil
+	}
+	return decode(maxBodySize)
 }
 
 // BodyWriteTo writes request body to w.
@@ -1695,6 +1711,30 @@ func (resp *Response) Reset() {
 	resp.laddr = nil
 	resp.ImmediateHeaderFlush = false
 	resp.StreamBody = false
+	if cb := resp.completionCallback; cb != nil {
+		resp.completionCallback = nil
+		cb()
+	}
+}
+
+// SetCompletionCallback sets a function to call once the response is done
+// with its body, for example to release a buffer passed to SetBodyRaw.
+//
+// The callback is called once, by the next Reset of the response, after the
+// body has been dropped. Reset is called by ReleaseResponse, by the server
+// after it has written the response to the connection, and by methods that
+// replace the whole response, such as RequestCtx.Error. The callback isn't
+// called if the response is never reset, such as the response of a
+// RequestCtx abandoned after TimeoutError. It isn't copied by CopyTo.
+//
+// With RequestCtx.Hijack, the server resets the response only after the
+// hijack handler returns, so a long-running hijack handler keeps the body,
+// such as a buffer passed to SetBodyRaw, alive and delays the callback well
+// after the client has received the response.
+//
+// Setting a callback replaces the previous one. Pass nil to remove it.
+func (resp *Response) SetCompletionCallback(callback func()) {
+	resp.completionCallback = callback
 }
 
 func (resp *Response) resetSkipHeader() {
@@ -3181,7 +3221,9 @@ func (req *Request) VisitUserValues(visitor func([]byte, any)) {
 func (req *Request) VisitUserValuesAll(visitor func(any, any)) {
 	for i, n := 0, len(req.userValues.entries); i < n; i++ {
 		kv := &req.userValues.entries[i]
-		visitor(kv.key, kv.value)
+		if _, removed := kv.key.(removedUserDataKey); !removed {
+			visitor(kv.key, kv.value)
+		}
 	}
 }
 

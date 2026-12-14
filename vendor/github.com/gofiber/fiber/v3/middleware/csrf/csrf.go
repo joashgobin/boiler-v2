@@ -91,6 +91,12 @@ func New(config ...Config) fiber.Handler {
 	var sessionManager *sessionManager
 	var storageManager *storageManager
 	if cfg.Session != nil {
+		if cfg.Session.Codec != nil {
+			// The token is kept under a key that is not a string, which a store with a
+			// Codec cannot hold: every request that sets one would fail.
+			panic("CSRF: Session is a store with a Codec, which keeps its values under string keys; " +
+				"use a session store without a Codec, or Storage")
+		}
 		sessionManager = newSessionManager(cfg.Session)
 	} else {
 		storageManager = newStorageManager(cfg.Storage, redactKeys)
@@ -203,6 +209,10 @@ func New(config ...Config) fiber.Handler {
 			}
 		}
 
+		// A token the session keeps is handed out again: a new one would make a reader of the session its writer.
+		if token == "" && cfg.Session != nil {
+			token = sessionManager.keptKey(c, dummyValue, cfg.IdleTimeout)
+		}
 		// Generate CSRF token if not exist
 		if token == "" {
 			// And generate a new token
@@ -303,14 +313,15 @@ func expireCSRFCookie(c fiber.Ctx, cfg *Config) {
 // setCSRFCookie sends token in the cookie, which expires with the stored token.
 func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {
 	cookie := &fiber.Cookie{
-		Name:        cfg.CookieName,
-		Value:       token,
-		Domain:      cfg.CookieDomain,
-		Path:        cfg.CookiePath,
-		Secure:      cfg.CookieSecure,
-		HTTPOnly:    cfg.CookieHTTPOnly,
-		SameSite:    cfg.CookieSameSite,
-		SessionOnly: cfg.CookieSessionOnly,
+		Name:     cfg.CookieName,
+		Value:    token,
+		Domain:   cfg.CookieDomain,
+		Path:     cfg.CookiePath,
+		Secure:   cfg.CookieSecure,
+		HTTPOnly: cfg.CookieHTTPOnly,
+		SameSite: cfg.CookieSameSite,
+		// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.
+		SessionOnly: cfg.CookieSessionOnly && token != "",
 		Expires:     expires,
 	}
 

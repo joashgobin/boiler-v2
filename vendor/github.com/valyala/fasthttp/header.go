@@ -579,11 +579,10 @@ func (h *RequestHeader) SetMultipartFormBoundaryBytes(boundary []byte) {
 // closing quote included. It returns nil and 0 if the closing quote is
 // missing, and also if a backslash is followed by a byte that is not a
 // tspecial: RFC 9110, section 5.6.4 has a recipient replace every quoted-pair
-// by the byte it escapes, while mime.ParseMediaType, which net/http uses, keeps
-// the backslash of such a pair for MSIE. The two read different values, and
-// a boundary can't hold a backslash anyway (RFC 2046, section 5.1.1), so
-// neither is taken. The content is a slice of b unless a quoted-pair was
-// decoded.
+// by the byte it escapes, while mime.ParseMediaType and net/http keep the
+// backslash of such a pair for MSIE. The two readings differ, and a boundary
+// can't hold a backslash anyway (RFC 2046, section 5.1.1), so neither is
+// taken. The content is a slice of b unless a quoted-pair was decoded.
 func parseQuotedString(b []byte) (content []byte, n int) {
 	// Find the closing quote first, so that the copy made for the quoted-pairs
 	// is as long as the quoted-string and not as the rest of b: a header with
@@ -636,10 +635,10 @@ func isTSpecial(c byte) bool {
 //
 // Nothing is taken when a receiver that follows net/http could read another
 // value. RFC 9110, section 5.6.6 allows no whitespace around the '=', and
-// mime.ParseMediaType skips any, so a value that starts with whitespace is not
-// read: boundary= "abc" is the boundary abc there. It trims the Unicode spaces
-// around an unquoted value too, which are not ASCII bytes, so an unquoted value
-// that starts or ends with one is not read either.
+// mime.ParseMediaType and net/http skip any, so a value that starts with
+// whitespace is not read: boundary= "abc" is the boundary abc there. They trim
+// the Unicode spaces around an unquoted value too, which are not ASCII bytes,
+// so an unquoted value that starts or ends with one is not read either.
 func multipartFormBoundaryValue(v []byte) (value, rest []byte) {
 	if len(v) > 0 && (v[0] == ' ' || v[0] == '\t') {
 		return nil, nil
@@ -799,8 +798,8 @@ type dedicated struct {
 	set   *bool
 }
 
-// setTrailerBytes replaces the announced set. Names it drops return to the
-// header section, names it keeps stay put, names it adds take their values
+// setTrailerBytes replaces the announced set. Local values of dropped names return
+// to the header section, names it keeps stay put, names it adds take their values
 // along. d is the header with dedicated storage that may be announced.
 // trailer may alias bufV, so only bufK serves as scratch here.
 func (h *header) setTrailerBytes(trailer []byte, d dedicated) error {
@@ -845,7 +844,7 @@ func (h *RequestHeader) dropRedirectBodyHeaders() {
 	h.contentLength = 0
 	h.contentLengthBytes = h.contentLengthBytes[:0]
 	h.contentType = h.contentType[:0]
-	// Del(HeaderTrailer) would move trailer values into the header section.
+	// Del(HeaderTrailer) would move local trailer values into the header section.
 	h.trailer = h.trailer[:0]
 	h.trailerH = h.trailerH[:0]
 
@@ -867,10 +866,13 @@ fields:
 	h.h = h.h[:n]
 }
 
-// unannounceTrailers forgets the announced set. Values already in the trailer
+// unannounceTrailers forgets the announced set. Local values in the trailer
 // section return to the header section, as before they were announced.
 func (h *header) unannounceTrailers() {
 	for i := range h.trailerH {
+		if h.trailerH[i].receivedTrailer {
+			continue
+		}
 		h.h = appendArgBytes(h.h, h.trailerH[i].key, h.trailerH[i].value, h.trailerH[i].noValue)
 	}
 	h.trailerH = h.trailerH[:0]
@@ -889,7 +891,7 @@ func (h *header) migrateTrailer(d dedicated) {
 	*d.set = false
 }
 
-// restoreTrailer returns a special header's first trailer-section value to
+// restoreTrailer returns a special header's first local trailer value to
 // its own storage, if that is free, before the announcement that put it there
 // is dropped. Any other value, and all of them behind an upfront one, join
 // the header section like any other trailer.
@@ -898,7 +900,7 @@ func (h *header) restoreTrailer(d dedicated) {
 		return
 	}
 	for i := range h.trailerH {
-		if bytes.Equal(h.trailerH[i].key, d.key) {
+		if !h.trailerH[i].receivedTrailer && bytes.Equal(h.trailerH[i].key, d.key) {
 			// The header block leaves out an empty dedicated value; such a
 			// value stays an ordinary header, and so do those behind it.
 			if len(h.trailerH[i].value) != 0 {
@@ -916,7 +918,7 @@ func (h *header) trailerValue(key []byte) []byte {
 	if !h.isTrailerKey(key) {
 		return nil
 	}
-	return peekArgBytes(h.trailerH, key)
+	return h.peekHeaderTrailer(key)
 }
 
 // peekSections returns key's first value, from the header section before the
@@ -927,7 +929,29 @@ func (h *header) peekSections(key []byte) []byte {
 			return h.h[i].value
 		}
 	}
-	return peekArgBytes(h.trailerH, key)
+	return h.peekHeaderTrailer(key)
+}
+
+// peekHeaderTrailer returns the first trailer value for key, skipping
+// received request trailers.
+func (h *header) peekHeaderTrailer(key []byte) []byte {
+	for i := range h.trailerH {
+		kv := &h.trailerH[i]
+		if !kv.receivedTrailer && bytes.Equal(kv.key, key) {
+			return kv.value
+		}
+	}
+	return nil
+}
+
+// appendLocalTrailers appends locally set trailer values for key to h.mulHeader.
+func (h *RequestHeader) appendLocalTrailers(key []byte) {
+	for i := range h.trailerH {
+		kv := &h.trailerH[i]
+		if !kv.receivedTrailer && bytes.Equal(kv.key, key) {
+			h.mulHeader = append(h.mulHeader, kv.value)
+		}
+	}
 }
 
 // addParsedTrailers records the names of a parsed Trailer field; repeated
@@ -990,6 +1014,14 @@ var (
 // errUnsupportedHTTPVersion is returned in secure mode when the first
 // line carries an unknown HTTP version, without quoting its bytes.
 var errUnsupportedHTTPVersion = errors.New("unsupported http version")
+
+// Secure mode returns these bare, since malformed keys and values can
+// contain credentials.
+var (
+	errInvalidHeaderKey    = errors.New("invalid header key")
+	errInvalidHeaderValue  = errors.New("invalid header value")
+	errInvalidTrailerValue = errors.New("invalid trailer value")
+)
 
 // classifiedError is a header error with a detailed message that errors.Is
 // matches to the sentinel err, so that callers don't have to match the text.
@@ -1147,10 +1179,11 @@ func delArgAt(args []argsKV, i int) []argsKV {
 	return args[:n]
 }
 
-// moveArgs moves every value stored under key from src to dst, keeping order.
+// moveArgs moves values under key in order. Dropping an announcement
+// discards received request trailers instead of promoting them to headers.
 func moveArgs(src, dst []argsKV, key []byte) ([]argsKV, []argsKV) {
 	for i := range src {
-		if bytes.Equal(src[i].key, key) {
+		if !src[i].receivedTrailer && bytes.Equal(src[i].key, key) {
 			dst = appendArgBytes(dst, src[i].key, src[i].value, src[i].noValue)
 		}
 	}
@@ -1324,10 +1357,12 @@ func (h *RequestHeader) MultipartFormBoundary() []byte {
 		// Only a parameter named boundary is the boundary: boundary2=1 is
 		// skipped like any other parameter. boundary*, boundary*0 and
 		// boundary*0* are the extended form and the first continuation of
-		// RFC 2231, which net/http decodes and takes over boundary=;
-		// fasthttp doesn't read them, so it returns no boundary rather than
-		// one such a receiver wouldn't use. Any other name that starts with
-		// boundary* is another parameter for net/http too.
+		// RFC 2231, which mime.ParseMediaType decodes and takes over
+		// boundary=, as net/http did before Go 1.26.12 and 1.27.5; since
+		// then it ignores them and reads boundary=. Receivers disagree, so
+		// fasthttp returns no boundary rather than one some of them wouldn't
+		// use. Any other name that starts with boundary* is another
+		// parameter for all of them.
 		if caseInsensitiveHasPrefix(b, strBoundary) && len(b) > len(strBoundary) {
 			switch c := b[len(strBoundary)]; {
 			case c == '*':
@@ -1397,6 +1432,8 @@ func (h *RequestHeader) SetHostBytes(host []byte) {
 }
 
 // UserAgent returns User-Agent header value.
+//
+// A received User-Agent trailer is not returned; use PeekTrailer for it.
 func (h *RequestHeader) UserAgent() []byte {
 	if h.disableSpecialHeader {
 		return h.peekSections(strUserAgent)
@@ -1425,6 +1462,8 @@ func (h *RequestHeader) SetUserAgentBytes(userAgent []byte) {
 }
 
 // Referer returns Referer header value.
+//
+// A received Referer trailer is not returned; use PeekTrailer for it.
 func (h *RequestHeader) Referer() []byte {
 	return h.peekSections(strReferer)
 }
@@ -1570,7 +1609,7 @@ func (h *RequestHeader) HasAcceptEncoding(acceptEncoding string) bool {
 }
 
 // HasAcceptEncodingBytes returns true if the header contains
-// the given Accept-Encoding value.
+// the given Accept-Encoding value. A received trailer is not consulted.
 //
 // Parameters after the coding, such as a quality value, are ignored,
 // except that a coding with a quality value of 0 is not acceptable.
@@ -1587,7 +1626,7 @@ func (h *RequestHeader) HasAcceptEncodingBytes(acceptEncoding []byte) bool {
 		}
 		found = true
 	}
-	return !found && hasAcceptEncodingValue(peekArgBytes(h.trailerH, strAcceptEncoding), acceptEncoding)
+	return !found && hasAcceptEncodingValue(h.peekHeaderTrailer(strAcceptEncoding), acceptEncoding)
 }
 
 // hasAcceptEncodingValue reports whether the Accept-Encoding field value b
@@ -1616,6 +1655,8 @@ func hasAcceptEncodingValue(b, acceptEncoding []byte) bool {
 
 // hasZeroQualityValue reports whether the given Accept-Encoding member
 // parameters contain a q=0 weight, which marks the coding as not acceptable.
+// A weight ParseQvalue rejects (for example "q=00") is ignored, so the
+// coding stays acceptable.
 func hasZeroQualityValue(params []byte) bool {
 	for len(params) > 0 {
 		var param []byte
@@ -1624,15 +1665,11 @@ func hasZeroQualityValue(params []byte) bool {
 		if len(param) < 2 || param[0]|0x20 != 'q' || param[1] != '=' {
 			continue
 		}
-		qvalue := param[2:]
-		if len(qvalue) == 0 || qvalue[0] != '0' {
+		q, err := ParseQvalue(param[2:])
+		if err != nil {
 			return false
 		}
-		qvalue = qvalue[1:]
-		if len(qvalue) > 0 && qvalue[0] == '.' {
-			qvalue = qvalue[1:]
-		}
-		return len(qvalue) <= 3 && len(bytes.Trim(qvalue, "0")) == 0
+		return q == 0
 	}
 	return false
 }
@@ -2813,6 +2850,9 @@ func (h *ResponseHeader) PeekCanonical(key []byte) []byte {
 
 // Peek returns header value for the given key.
 //
+// Peek never returns received request trailers. Use PeekTrailer for those.
+// If the header is absent, Peek still returns a locally set trailer value.
+//
 // The returned value is valid until the request is released,
 // either though ReleaseRequest or your request handler returning.
 // Do not store references to returned value. Make copies instead.
@@ -2822,6 +2862,8 @@ func (h *RequestHeader) Peek(key string) []byte {
 }
 
 // PeekBytes returns header value for the given key.
+//
+// Like Peek, it does not return received trailers.
 //
 // The returned value is valid until the request is released,
 // either though ReleaseRequest or your request handler returning.
@@ -2901,6 +2943,9 @@ func (h *RequestHeader) peek(key []byte) []byte {
 
 // PeekAll returns all header value for the given key.
 //
+// Like Peek, it does not return received trailers; use PeekAllTrailer for
+// them.
+//
 // The returned value is valid until the request is released,
 // either though ReleaseRequest or your request handler returning.
 // Any future calls to the Peek* will modify the returned value.
@@ -2926,7 +2971,7 @@ func (h *RequestHeader) peekAll(key []byte) [][]byte {
 			h.mulHeader = append(h.mulHeader, h.userAgent)
 		}
 		h.mulHeader = peekAllArgBytesToDst(h.mulHeader, h.h, key)
-		h.mulHeader = peekAllArgBytesToDst(h.mulHeader, h.trailerH, key)
+		h.appendLocalTrailers(key)
 	case HeaderConnection:
 		origLen := len(h.mulHeader)
 		h.mulHeader = peekAllArgBytesToDst(h.mulHeader, h.h, key)
@@ -2951,7 +2996,7 @@ func (h *RequestHeader) peekAll(key []byte) [][]byte {
 		}
 	default:
 		h.mulHeader = peekAllArgBytesToDst(h.mulHeader, h.h, key)
-		h.mulHeader = peekAllArgBytesToDst(h.mulHeader, h.trailerH, key)
+		h.appendLocalTrailers(key)
 	}
 	return h.mulHeader
 }
@@ -3041,9 +3086,9 @@ func (h *ResponseHeader) PeekKeys() [][]byte {
 
 // PeekTrailer returns the first trailer value for the given key.
 //
-// Unlike Peek, it only searches the trailer section, so an ordinary header
-// with the same name is not returned. Received trailers are available after
-// the chunked body has been read.
+// It only searches the trailer section, so an ordinary header with the same
+// name is not returned. Received trailers are available after the chunked
+// body has been read.
 //
 // The returned value is valid until the request or response is reused or
 // released. Do not store references to it. Make copies instead.
@@ -3165,6 +3210,19 @@ func (h *ResponseHeader) tryRead(r *bufio.Reader, n int) error {
 		return headerError("response", err, errParse, b, h.secureErrorLogMessage)
 	}
 	mustDiscard(r, headersLen)
+	return nil
+}
+
+// ReadTrailer reads request trailers from r. Use PeekTrailer or
+// PeekAllTrailer to access the received values.
+func (h *RequestHeader) ReadTrailer(r *bufio.Reader) error {
+	start := len(h.trailerH)
+	if err := h.header.ReadTrailer(r); err != nil {
+		return err
+	}
+	for i := start; i < len(h.trailerH); i++ {
+		h.trailerH[i].receivedTrailer = true
+	}
 	return nil
 }
 
@@ -3792,6 +3850,7 @@ func (h *RequestHeader) parse(buf []byte) (int, error) {
 func (h *header) parseTrailer(src []byte) (int, error) {
 	var s headerScanner
 	s.b = src
+	s.secure = h.secureErrorLogMessage
 	var set trailerSet
 
 	for s.next() {
@@ -3809,7 +3868,10 @@ func (h *header) parseTrailer(src []byte) (int, error) {
 			return 0, fmt.Errorf("forbidden trailer key %q", s.key)
 		}
 		if !s.valueValid {
-			return 0, fmt.Errorf("invalid trailer value %q", s.value)
+			if h.secureErrorLogMessage {
+				return 0, errInvalidTrailerValue
+			}
+			return 0, fmt.Errorf("%w %q", errInvalidTrailerValue, s.value)
 		}
 		h.trailerH = appendArgNormalized(h.trailerH, s.key, s.value, disable)
 		// An unannounced field still arrived in the trailer section; the key
@@ -4070,6 +4132,7 @@ func (h *ResponseHeader) parseHeaders(buf []byte) (int, error) {
 
 	var s headerScanner
 	s.b = buf
+	s.secure = h.secureErrorLogMessage
 	var kv *argsKV
 	var trailers trailerSet
 	transferEncodingSeen := false
@@ -4096,7 +4159,10 @@ func (h *ResponseHeader) parseHeaders(buf []byte) (int, error) {
 
 		if !s.valueValid {
 			h.connectionClose = true
-			return 0, fmt.Errorf("invalid header value %q", s.value)
+			if h.secureErrorLogMessage {
+				return 0, errInvalidHeaderValue
+			}
+			return 0, fmt.Errorf("%w %q", errInvalidHeaderValue, s.value)
 		}
 
 		switch s.key[0] | 0x20 {
@@ -4224,6 +4290,7 @@ func (h *RequestHeader) parseHeaders(buf []byte) (headersLen, rawSaved int, err 
 	s.b = buf
 	s.raw = &h.rawHeaders
 	s.request = true
+	s.secure = h.secureErrorLogMessage
 	var trailers trailerSet
 
 	for s.next() {
@@ -4231,7 +4298,10 @@ func (h *RequestHeader) parseHeaders(buf []byte) (headersLen, rawSaved int, err 
 		s.key = trimTrailingSpace(s.key)
 		if len(s.key) != len(key) {
 			h.connectionClose = true
-			return 0, 0, fmt.Errorf("invalid header key %q", key)
+			if h.secureErrorLogMessage {
+				return 0, 0, errInvalidHeaderKey
+			}
+			return 0, 0, fmt.Errorf("%w %q", errInvalidHeaderKey, key)
 		}
 
 		if len(s.key) == 0 {
@@ -4241,7 +4311,10 @@ func (h *RequestHeader) parseHeaders(buf []byte) (headersLen, rawSaved int, err 
 
 		if !s.valueValid {
 			h.connectionClose = true
-			return 0, 0, fmt.Errorf("invalid header value %q", s.value)
+			if h.secureErrorLogMessage {
+				return 0, 0, errInvalidHeaderValue
+			}
+			return 0, 0, fmt.Errorf("%w %q", errInvalidHeaderValue, s.value)
 		}
 
 		disableNormalizing := h.disableNormalizing || s.keyHasSpace

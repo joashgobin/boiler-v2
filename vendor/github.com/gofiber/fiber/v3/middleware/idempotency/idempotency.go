@@ -1,24 +1,32 @@
 package idempotency
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/gofiber/fiber/v3/internal/redact"
 
 	"github.com/gofiber/utils/v2"
+	"github.com/valyala/fasthttp"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/internal/bodystream"
 	"github.com/gofiber/fiber/v3/internal/ctxlocal"
 	"github.com/gofiber/fiber/v3/internal/errorreplay"
 	"github.com/gofiber/fiber/v3/internal/sizedstream"
+	"github.com/gofiber/fiber/v3/internal/unsent"
 	"github.com/gofiber/fiber/v3/log"
 )
 
-// Inspired by https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-02
-// and https://github.com/penguin-statistics/backend-next/blob/f2f7d5ba54fc8a58f168d153baa17b2ad4a14e45/internal/pkg/middlewares/idempotency.go
+// Follows https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09, where the
+// docs list the differences. Inspired by
+// https://github.com/penguin-statistics/backend-next/blob/f2f7d5ba54fc8a58f168d153baa17b2ad4a14e45/internal/pkg/middlewares/idempotency.go
 
 // The contextKey type is unexported to prevent collisions with context keys defined in
 // other packages.
@@ -27,7 +35,14 @@ type contextKey int
 const (
 	localsKeyIsFromCache contextKey = iota //
 	localsKeyWasPutToCache
+	localsKeyHeld
 )
+
+// heldKeys is the keys a request holds the lock of, in any instance: one that reaches the middleware again with
+// such a key, by RestartRouting or a second registration, would otherwise wait on its own lock.
+type heldKeys struct{ keys []string }
+
+var heldKeysPool = sync.Pool{New: func() any { return new(heldKeys) }}
 
 // maxStoredStream is the longest stream of known length read into memory to store it.
 const maxStoredStream = 1 << 20
@@ -62,6 +77,29 @@ func scopedKey(scope, key string) string {
 	return string(out[:])
 }
 
+// bufferBodyStream reads a streamed request body into memory within BodyLimit. With StreamRequestBody the server
+// passes on a body of any size, and c.Request().Body(), which a Fingerprint is given to read it with, takes all of
+// a stream and keeps a read error as the body. A body past the limit is refused with 413 and one that fails to
+// read with 400, before the handler runs.
+func bufferBodyStream(c fiber.Ctx) error {
+	req := c.Request()
+	if !req.IsBodyStream() {
+		return nil
+	}
+	// The server's limit is BodyLimit; Config() would copy the whole struct per request.
+	if err := bodystream.Buffer(req, c.App().Server().MaxRequestBodySize); err != nil {
+		if errors.Is(err, fasthttp.ErrBodyTooLarge) {
+			return fiber.ErrRequestEntityTooLarge
+		}
+		// A stream that fails with a status keeps it.
+		if fe, ok := errors.AsType[*fiber.Error](err); ok {
+			return fe
+		}
+		return fiber.ErrBadRequest
+	}
+	return nil
+}
+
 // IsFromCache reports whether the middleware served the response from the
 // cache for the current request.
 func IsFromCache(c fiber.Ctx) bool {
@@ -86,6 +124,9 @@ func New(config ...Config) fiber.Handler {
 
 	maskKey := redact.Masker(!cfg.DisableValueRedaction)
 
+	// The standard header falls back on the one earlier versions read by default.
+	fallback := utils.EqualFold(cfg.KeyHeader, fiber.HeaderIdempotencyKey)
+
 	// Snapshot the configured names so later mutation of the caller's slice
 	// cannot change an already-constructed handler. Matching uses
 	// utils.EqualFold, so no lowercased copies are needed and comparing
@@ -104,13 +145,19 @@ func New(config ...Config) fiber.Handler {
 		})
 	}
 
-	maybeWriteCachedResponse := func(c fiber.Ctx, key string) (bool, error) {
+	// maybeWriteCachedResponse writes the response stored under key, if there is one. One stored with a
+	// fingerprint other than digest answers another request: nothing of it is written, and the request
+	// ends with ErrReusedIdempotencyKey.
+	maybeWriteCachedResponse := func(c fiber.Ctx, key string, digest []byte) (bool, error) {
 		if val, err := cfg.Storage.GetWithContext(c, key); err != nil {
 			return false, fmt.Errorf("failed to read response: %w", err)
 		} else if val != nil {
 			var res response
 			if _, err := res.UnmarshalMsg(val); err != nil {
 				return false, fmt.Errorf("failed to unmarshal response: %w", err)
+			}
+			if digest != nil && len(res.Fingerprint) != 0 && subtle.ConstantTimeCompare(res.Fingerprint, digest) != 1 {
+				return true, ErrReusedIdempotencyKey
 			}
 
 			_ = c.Status(res.StatusCode)
@@ -133,6 +180,11 @@ func New(config ...Config) fiber.Handler {
 				}
 			}
 
+			// Set over any value stored for it: only a replay is marked.
+			if cfg.ReplayHeader != "" {
+				c.Set(cfg.ReplayHeader, "true")
+			}
+
 			_ = ctxlocal.Set(c, localsKeyIsFromCache, true)
 
 			return true, nil
@@ -147,20 +199,42 @@ func New(config ...Config) fiber.Handler {
 			return c.Next()
 		}
 
-		// Don't execute middleware if the idempotency key is empty
-		key := c.Get(cfg.KeyHeader)
-		if key == "" {
+		// The key is read into a buffer that already holds storagePrefix, so the entry key costs one copy.
+		// A UUID fits the array; a longer key grows onto the heap.
+		var buf, legacyBuf [128]byte
+		dst, found, keyErr := headerKey(c, append(buf[:0], storagePrefix...), cfg.KeyHeader)
+		if fallback && keyErr == nil {
+			legacy, legacyFound, legacyErr := headerKey(c, append(legacyBuf[:0], storagePrefix...), legacyKeyHeader)
+			switch {
+			case legacyErr != nil:
+				found, keyErr = true, legacyErr
+			case legacyFound && !found:
+				dst, found = legacy, true
+			case legacyFound && !bytes.Equal(dst, legacy):
+				keyErr = fmt.Errorf("%w: %s and %s differ", ErrInvalidIdempotencyKey, cfg.KeyHeader, legacyKeyHeader)
+			}
+		}
+
+		// Don't execute middleware if the request carries no idempotency key
+		if !found {
+			// A request the server refused while reading it keeps that refusal.
+			if cfg.RequireKey && !errorreplay.Active(c.RequestCtx()) {
+				return ErrMissingIdempotencyKey
+			}
 			return c.Next()
 		}
 		// A refused request runs no handler, so there is nothing to store for its retry.
 		if errorreplay.Active(c.RequestCtx()) {
 			return c.Next()
 		}
+		if keyErr != nil {
+			return keyErr
+		}
 		// Copied once, before anything reads it: the validator may keep what it
 		// is handed, a handler that rewrote the header would not change what is
 		// hashed or logged, and the lock and the storage retain the unscoped key.
-		entryKey := storagePrefix + key
-		key = entryKey[len(storagePrefix):]
+		entryKey := string(dst)
+		key := entryKey[len(storagePrefix):]
 
 		// Validate key
 		if err := cfg.KeyHeaderValidate(key); err != nil {
@@ -175,24 +249,65 @@ func New(config ...Config) fiber.Handler {
 			storageKey = entryKey[len(storagePrefix):]
 		}
 
+		// The pass that holds the lock stores the response. The keys are internal state, kept on the RequestCtx past Locals.
+		held, holding := c.RequestCtx().UserValue(localsKeyHeld).(*heldKeys)
+		if holding && slices.Contains(held.keys, storageKey) {
+			return c.Next()
+		}
+
+		// The digest a stored response must have been stored with, when the config fingerprints requests.
+		// Taken before the handler runs, which may rewrite the request.
+		var digest []byte
+		if cfg.Fingerprint != nil {
+			// The function reads the body to tell payloads apart, and fasthttp reads a streamed one to its end
+			// whatever its size: it is held to BodyLimit first, as the body readers of Ctx hold it.
+			if err := bufferBodyStream(c); err != nil {
+				return err
+			}
+			sum := requestDigest(c, cfg.Fingerprint(c))
+			digest = sum[:]
+		}
+
 		// First-pass: if the idempotency key is in the storage, get and return the response
-		if ok, err := maybeWriteCachedResponse(c, entryKey); err != nil {
+		if ok, err := maybeWriteCachedResponse(c, entryKey, digest); err != nil {
+			if errors.Is(err, ErrReusedIdempotencyKey) {
+				return err
+			}
 			return fmt.Errorf("failed to write cached response at fastpath: %w", err)
 		} else if ok {
 			return nil
 		}
 
 		if err := cfg.Lock.Lock(storageKey); err != nil {
+			// A status the locker chose, such as ErrRequestInProgress, reaches the client as it wrote it.
+			if _, ok := errors.AsType[*fiber.Error](err); ok {
+				return err
+			}
 			return fmt.Errorf("failed to lock: %w", err)
 		}
+		if !holding {
+			held = acquireHeldKeys()
+			c.RequestCtx().SetUserValue(localsKeyHeld, held)
+		}
+		held.keys = append(held.keys, storageKey)
 		defer func() {
+			n := len(held.keys) - 1
+			held.keys[n] = ""
+			held.keys = held.keys[:n]
+			if !holding {
+				c.RequestCtx().SetUserValue(localsKeyHeld, nil)
+				heldKeysPool.Put(held)
+			}
 			if err := cfg.Lock.Unlock(storageKey); err != nil {
 				log.Errorf("[IDEMPOTENCY] failed to unlock key %q: %v", maskKey(key), err)
 			}
 		}()
 
 		// Lock acquired. If the idempotency key now is in the storage, get and return the response
-		if ok, err := maybeWriteCachedResponse(c, entryKey); err != nil {
+		if ok, err := maybeWriteCachedResponse(c, entryKey, digest); err != nil {
+			if errors.Is(err, ErrReusedIdempotencyKey) {
+				return err
+			}
 			return fmt.Errorf("failed to write cached response while locked: %w", err)
 		} else if ok {
 			return nil
@@ -215,6 +330,11 @@ func New(config ...Config) fiber.Handler {
 			return err
 		}
 
+		// A dropped or hijacked connection is sent nothing, so there is no answer to replay.
+		if unsent.Is(c.RequestCtx()) {
+			return nil
+		}
+
 		// Body reads a stream to its end, maybe never, and keeps a read error as the body. One that
 		// declares no length or more than maxStoredStream, or delivers other than it declares, goes out unrecorded.
 		if c.Response().IsBodyStream() {
@@ -225,8 +345,9 @@ func New(config ...Config) fiber.Handler {
 
 		// Construct response
 		res := &response{
-			StatusCode: c.Res().StatusCode(),
-			Body:       c.Response().Body(),
+			StatusCode:  c.Res().StatusCode(),
+			Body:        c.Response().Body(),
+			Fingerprint: digest,
 		}
 		{
 			// Read the header lines as the handler wrote them. The response
@@ -265,4 +386,11 @@ func New(config ...Config) fiber.Handler {
 
 		return nil
 	}
+}
+
+func acquireHeldKeys() *heldKeys {
+	if h, ok := heldKeysPool.Get().(*heldKeys); ok {
+		return h
+	}
+	return new(heldKeys)
 }

@@ -25,7 +25,7 @@ var errNoCertOrKeyProvided = errors.New("cert or key has not provided")
 // Deprecated: ErrAlreadyServing is never returned from Serve. See issue #633.
 var ErrAlreadyServing = errors.New("fasthttp: server is already serving connections")
 
-// ErrNilConnection is returned when attempting to set deadlines on a nil connection.
+// ErrNilConnection is returned when attempting to set deadlines without an underlying connection.
 var ErrNilConnection = errors.New("fasthttp: nil connection")
 
 // ErrDeadlineUpdatesDisabled is returned when attempting to set deadlines on a RequestCtx
@@ -2910,6 +2910,15 @@ func (s *Server) serveConnCounted(c net.Conn, countConcurrency bool) error {
 				}
 			}
 
+			// A body whose Content-Length is already over the limit would be
+			// rejected once read, so reject it now. Sending 100 Continue first
+			// makes the client upload the body only to find the connection closed.
+			if continueReadingRequest && !s.StreamRequestBody && ctx.Request.Header.ContentLength() > maxRequestBodySize {
+				err = ErrBodyTooLarge
+				bw = s.writeErrorResponse(bw, ctx, serverName, err, writeTimeout, previousWriteTimeout)
+				break
+			}
+
 			if continueReadingRequest {
 				if bw == nil {
 					bw = acquireWriter(ctx)
@@ -3598,8 +3607,6 @@ var fakeServer = func() *Server {
 }()
 
 type fakeAddrer struct {
-	net.Conn
-
 	laddr net.Addr
 	raddr net.Addr
 }
@@ -3610,6 +3617,18 @@ func (fa *fakeAddrer) RemoteAddr() net.Addr {
 
 func (fa *fakeAddrer) LocalAddr() net.Addr {
 	return fa.laddr
+}
+
+func (*fakeAddrer) SetDeadline(time.Time) error {
+	return ErrNilConnection
+}
+
+func (*fakeAddrer) SetReadDeadline(time.Time) error {
+	return ErrNilConnection
+}
+
+func (*fakeAddrer) SetWriteDeadline(time.Time) error {
+	return ErrNilConnection
 }
 
 func (fa *fakeAddrer) Read(p []byte) (int, error) {
@@ -3698,6 +3717,8 @@ func (s *Server) writeFastError(w io.Writer, statusCode int, msg string) {
 func defaultErrorHandler(ctx *RequestCtx, err error) {
 	if _, ok := err.(*ErrSmallBuffer); ok {
 		ctx.Error("Too big request header", StatusRequestHeaderFieldsTooLarge)
+	} else if errors.Is(err, ErrBodyTooLarge) {
+		ctx.Error("Request Entity Too Large", StatusRequestEntityTooLarge)
 	} else if netErr, ok := err.(*net.OpError); ok && netErr.Timeout() {
 		ctx.Error("Request timeout", StatusRequestTimeout)
 	} else {
