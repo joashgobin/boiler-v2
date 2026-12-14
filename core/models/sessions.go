@@ -231,7 +231,7 @@ func (flash *Flash) set(c fiber.Ctx, key string, value any) error {
 	/*
 		start := time.Now()
 		defer func() {
-			fmt.Println(time.Since(start))
+			fmt.Printf("set %v (%v bytes): %v\n", value, reflect.TypeOf(value).Size(), time.Since(start))
 		}()
 	*/
 	sess, err := flash.store.Get(c)
@@ -247,7 +247,10 @@ func (flash *Flash) set(c fiber.Ctx, key string, value any) error {
 }
 
 func (flash *Flash) getUser(c fiber.Ctx) User {
-	return flash.Get[User](c, "user", User{})
+	user := flash.Get[User](c, "user", User{})
+	// wipe password hash
+	user.HashedPassword = nil
+	return user
 }
 
 // SetMany sets/updates multiple values for keys associated with the current session
