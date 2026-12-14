@@ -161,6 +161,12 @@ prof/allocs:
 	@-curl http://localhost:<port>/profiler/debug/pprof/allocs?seconds=30 > mem.pprof
 	@-go tool pprof mem.pprof
 
+## prof/gc: profile heap after garbage collection
+.PHONY: prof/gc
+prof/gc:
+	@-figlet "Prof/gc"
+	go tool pprof -top "http://localhost:<port>/profiler/debug/pprof/heap?gc=1"
+
 ## align: check for possible fixes to struct alignment
 .PHONY: align
 align:
