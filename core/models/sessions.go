@@ -228,6 +228,12 @@ func (flash *Flash) Set(c fiber.Ctx, key string, value any) {
 }
 
 func (flash *Flash) set(c fiber.Ctx, key string, value any) error {
+	/*
+		start := time.Now()
+		defer func() {
+			fmt.Println(time.Since(start))
+		}()
+	*/
 	sess, err := flash.store.Get(c)
 	defer sess.Release()
 	if err != nil {
