@@ -280,17 +280,22 @@ func (base Base) Serve(app *fiber.App) {
 	app.Hooks().OnPostShutdown(func(_ error) error {
 		// cleanup tasks
 		log.Info("running cleanup tasks...")
+		// close database connection
 		if base.DB != nil {
 			if err := base.DB.Close(); err != nil {
 				log.Errorf("failed to close database connection: %v", err)
 			}
 		}
+		// wait for goroutines in wait group to finish
 		if base.WaitGroup != nil {
 			base.WaitGroup.Wait()
 		}
 
+		// close connection for bank
 		base.Bank.Close()
 		close(*base.ImageChannel)
+
+		// close buffered log file
 		base.logFile.Close()
 		return nil
 	})
