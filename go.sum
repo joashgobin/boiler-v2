@@ -44,8 +44,8 @@ github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.0 h1:jztqWL8WZ+y3w8Fzu8FDuNZo
 github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.0/go.mod h1:cGbYPYTSsUP3e9aiLuud4KPiFI2JsnbXrZwbMtkwGt4=
 github.com/aws/aws-sdk-go-v2/service/sts v1.57.0 h1:d4PKeOuLIrP362B2MtoU3mOqWpQlUPahss+pfxT/B4o=
 github.com/aws/aws-sdk-go-v2/service/sts v1.57.0/go.mod h1:oW/HpKHnY/QqEv8bTh9/zgN8SjdEzaD48Pntm2J7Ld4=
-github.com/aws/smithy-go v1.30.1 h1:iYSZVlE4m+O32f+sW1ukKNZQXWZkcaNu0xH1kefUQh4=
-github.com/aws/smithy-go v1.30.1/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
+github.com/aws/smithy-go v1.31.0 h1:3UFIb1khhlIxojO6NfH6E8OpPISTXNKYv2aYAGxOW6A=
+github.com/aws/smithy-go v1.31.0/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
 github.com/cenkalti/backoff/v4 v4.3.0/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=
@@ -222,8 +222,8 @@ github.com/yeqown/reedsolomon v1.0.0 h1:x1h/Ej/uJnNu8jaX7GLHBWmZKCAWjEJTetkqaabr
 github.com/yeqown/reedsolomon v1.0.0/go.mod h1:P76zpcn2TCuL0ul1Fso373qHRc69LKwAw/Iy6g1WiiM=
 github.com/yusufpapurcu/wmi v1.2.4 h1:zFUKzehAFReQwLys1b/iSMl+JQGSCSjtVqQn9bBrPo0=
 github.com/yusufpapurcu/wmi v1.2.4/go.mod h1:SBZ9tNy3G9/m5Oi98Zks0QjeHVDvuK0qfxQmPyzfmi0=
-github.com/zeebo/xxh3 v1.2.0 h1:J5D9epA3pBi041LR569/d9Adg8FoKMDlRPkipmnvPBg=
-github.com/zeebo/xxh3 v1.2.0/go.mod h1:Ixz7D6573Znr/qeF4abgw0rLO/D2WsgAjKl9Z1IwJak=
+github.com/zeebo/xxh3 v1.2.1 h1:67W18w/+gLuaatnXntsbCnNXSPlVvsZ3IA1psG2Yea8=
+github.com/zeebo/xxh3 v1.2.1/go.mod h1:Ixz7D6573Znr/qeF4abgw0rLO/D2WsgAjKl9Z1IwJak=
 go.opentelemetry.io/auto/sdk v1.2.2 h1:ErNn7NW2t1F9CFBLb9iyPMyLRbcEd07l5m/StCe9AEE=
 go.opentelemetry.io/auto/sdk v1.2.2/go.mod h1:Ca3X8ec6gdTYjAirla//dnp05ECtQPfN4Ut74OJLVsQ=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 h1:WE8m2HQ/GJ4YrD6Czhz2SD8mk+pw3MDW6auqxuWZKb0=
