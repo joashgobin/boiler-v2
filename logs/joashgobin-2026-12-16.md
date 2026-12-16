@@ -3,3 +3,4 @@
 - Updated packages
 - Testing alternative encoding for user struct
 - Tweaks
+- Tidy
