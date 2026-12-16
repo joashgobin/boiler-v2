@@ -1388,6 +1388,7 @@ FLUSH PRIVILEGES;
 	sessionStore := session.NewStore(sessConfig)
 	sessionStore.RegisterType(models.User{})
 	sessionStore.RegisterType(map[string]string{})
+	sessionStore.RegisterType(map[string]any{})
 
 	if !config.SkipMiddleware {
 		// create csrf error handler

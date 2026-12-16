@@ -1,8 +1,10 @@
 package models
 
 import (
+	// "bytes"
 	"database/sql"
 	"encoding/csv"
+	// "encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -16,6 +18,7 @@ import (
 	"github.com/gofiber/fiber/v3/log"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/joashgobin/boiler-v2/helpers"
+	// "github.com/tinylib/msgp/msgp"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -41,15 +44,42 @@ type UserManagerInterface interface {
 	Delete(userID int) error
 }
 
+//go:generate go tool msgp
 type User struct {
-	Created        time.Time
-	Meta           map[string]any
-	Name           string
-	Email          string
-	Roles          string
-	HashedPassword []byte
-	ID             int
+	Created        time.Time      `msg:"created"`
+	Meta           map[string]any `msg:"meta"`
+	Name           string         `msg:"name"`
+	Email          string         `msg:"email"`
+	Roles          string         `msg:"roles"`
+	HashedPassword []byte         `msg:"-"`
+	ID             int            `msg:"id"`
 }
+
+/*
+func (u User) GobEncode() ([]byte, error) {
+	data, err := u.MarshalMsg(nil)
+	var rawJSON bytes.Buffer
+	if _, err := msgp.UnmarshalAsJSON(&rawJSON, data); err == nil {
+		var prettyJSON bytes.Buffer
+		if err := json.Indent(&prettyJSON, rawJSON.Bytes(), "", "  "); err == nil {
+			fmt.Printf("in:\n%s\n", prettyJSON.String())
+		} else {
+			fmt.Printf("raw in: %s\n", rawJSON.String())
+		}
+	}
+	return data, err
+}
+
+func (u *User) GobDecode(data []byte) error {
+	_, err := u.UnmarshalMsg(data)
+	if err != nil {
+		return err
+	}
+	pretty, _ := json.MarshalIndent(u, "", "  ")
+	fmt.Printf("out: %v\n", string(pretty))
+	return nil
+}
+*/
 
 type UserManager struct {
 	db    *sql.DB
