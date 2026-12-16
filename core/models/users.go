@@ -45,68 +45,13 @@ type MetaMap map[string]any
 
 type User struct {
 	Created        time.Time
-	Meta           map[string]any
+	Meta           MetaMap
 	Name           string
 	Email          string
 	Roles          string
 	HashedPassword []byte
 	ID             int
 }
-
-/*
-func (m MetaMap) GobEncode() ([]byte, error) {
-	var buf bytes.Buffer
-	enc := gob.NewEncoder(&buf)
-
-	// 1. Write the map length first
-	if err := enc.Encode(len(m)); err != nil {
-		return nil, err
-	}
-
-	// 2. Iterate over every key-value pair and encode them sequentially
-	for k, v := range m {
-		if err := enc.Encode(k); err != nil {
-			return nil, err
-		}
-		// Encoding &v as *any tells gob to preserve the concrete type header
-		if err := enc.Encode(&v); err != nil {
-			return nil, err
-		}
-	}
-
-	return buf.Bytes(), nil
-}
-
-func (m *MetaMap) GobDecode(data []byte) error {
-	dec := gob.NewDecoder(bytes.NewReader(data))
-
-	// 1. Read the map length
-	var length int
-	if err := dec.Decode(&length); err != nil {
-		return err
-	}
-
-	// 2. Allocate the map with exact capacity
-	result := make(MetaMap, length)
-	// 3. Read each key and interface value back
-	for range length {
-		var k string
-		if err := dec.Decode(&k); err != nil {
-			return err
-		}
-
-		var v any
-		if err := dec.Decode(&v); err != nil {
-			return err
-		}
-
-		result[k] = v
-	}
-
-	*m = result
-	return nil
-}
-*/
 
 type UserManager struct {
 	db    *sql.DB
