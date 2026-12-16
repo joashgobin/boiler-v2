@@ -1,10 +1,8 @@
 package models
 
 import (
-	// "bytes"
 	"database/sql"
 	"encoding/csv"
-	// "encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -18,7 +16,6 @@ import (
 	"github.com/gofiber/fiber/v3/log"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/joashgobin/boiler-v2/helpers"
-	// "github.com/tinylib/msgp/msgp"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -44,39 +41,69 @@ type UserManagerInterface interface {
 	Delete(userID int) error
 }
 
-//go:generate go tool msgp
+type MetaMap map[string]any
+
 type User struct {
-	Created        time.Time      `msg:"created"`
-	Meta           map[string]any `msg:"meta"`
-	Name           string         `msg:"name"`
-	Email          string         `msg:"email"`
-	Roles          string         `msg:"roles"`
-	HashedPassword []byte         `msg:"-"`
-	ID             int            `msg:"id"`
+	Created        time.Time
+	Meta           map[string]any
+	Name           string
+	Email          string
+	Roles          string
+	HashedPassword []byte
+	ID             int
 }
 
 /*
-func (u User) GobEncode() ([]byte, error) {
-	data, err := u.MarshalMsg(nil)
-	var rawJSON bytes.Buffer
-	if _, err := msgp.UnmarshalAsJSON(&rawJSON, data); err == nil {
-		var prettyJSON bytes.Buffer
-		if err := json.Indent(&prettyJSON, rawJSON.Bytes(), "", "  "); err == nil {
-			fmt.Printf("in:\n%s\n", prettyJSON.String())
-		} else {
-			fmt.Printf("raw in: %s\n", rawJSON.String())
+func (m MetaMap) GobEncode() ([]byte, error) {
+	var buf bytes.Buffer
+	enc := gob.NewEncoder(&buf)
+
+	// 1. Write the map length first
+	if err := enc.Encode(len(m)); err != nil {
+		return nil, err
+	}
+
+	// 2. Iterate over every key-value pair and encode them sequentially
+	for k, v := range m {
+		if err := enc.Encode(k); err != nil {
+			return nil, err
+		}
+		// Encoding &v as *any tells gob to preserve the concrete type header
+		if err := enc.Encode(&v); err != nil {
+			return nil, err
 		}
 	}
-	return data, err
+
+	return buf.Bytes(), nil
 }
 
-func (u *User) GobDecode(data []byte) error {
-	_, err := u.UnmarshalMsg(data)
-	if err != nil {
+func (m *MetaMap) GobDecode(data []byte) error {
+	dec := gob.NewDecoder(bytes.NewReader(data))
+
+	// 1. Read the map length
+	var length int
+	if err := dec.Decode(&length); err != nil {
 		return err
 	}
-	pretty, _ := json.MarshalIndent(u, "", "  ")
-	fmt.Printf("out: %v\n", string(pretty))
+
+	// 2. Allocate the map with exact capacity
+	result := make(MetaMap, length)
+	// 3. Read each key and interface value back
+	for range length {
+		var k string
+		if err := dec.Decode(&k); err != nil {
+			return err
+		}
+
+		var v any
+		if err := dec.Decode(&v); err != nil {
+			return err
+		}
+
+		result[k] = v
+	}
+
+	*m = result
 	return nil
 }
 */
