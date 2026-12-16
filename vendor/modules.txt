@@ -226,10 +226,10 @@ github.com/gofiber/fiber/v3/middleware/logger
 github.com/gofiber/fiber/v3/middleware/pprof
 github.com/gofiber/fiber/v3/middleware/recover
 github.com/gofiber/fiber/v3/middleware/session
-# github.com/gofiber/schema v1.11.2
+# github.com/gofiber/schema v1.11.3
 ## explicit; go 1.26.0
 github.com/gofiber/schema
-# github.com/gofiber/storage/valkey v0.5.1
+# github.com/gofiber/storage/valkey v0.5.2
 ## explicit; go 1.26.0
 github.com/gofiber/storage/valkey
 # github.com/gofiber/template/html/v3 v3.1.2
