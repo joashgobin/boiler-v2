@@ -465,13 +465,13 @@ func (m *UserManager) LoginAsUser(c fiber.Ctx, user User) error {
 }
 
 func (m *UserManager) Logout(c fiber.Ctx) error {
-	session, err := m.store.Get(c)
+	sess, err := m.store.Get(c)
 	if err != nil {
 		return err
 	}
-	defer session.Release()
+	defer sess.Release()
 
-	if err := session.Destroy(); err != nil {
+	if err := sess.Destroy(); err != nil {
 		return err
 	}
 	return nil
