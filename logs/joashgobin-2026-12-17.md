@@ -5,3 +5,4 @@
 - Reorder middleware
 - Tweaks
 - Fix session creation on logout
+- Reorder base

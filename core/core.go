@@ -55,20 +55,20 @@ type Base struct {
 	Mail         email.MailInterface
 	MMG          payments.MMGInterface
 	Shelf        helpers.ShelfInterface
-	ImageChannel *chan *helpers.SafeImage
-	Bank         *helpers.Bank
-	cmpLru       *helpers.LRU[string]
 	Store        *session.Store
+	Engine       *html.Engine
+	cmpLru       *helpers.LRU[string]
+	ImageChannel *chan *helpers.SafeImage
 	DB           *sql.DB
 	Flash        *models.Flash
 	WaitGroup    *sync.WaitGroup
-	Engine       *html.Engine
-	Anchor       string
+	Bank         *helpers.Bank
+	logFile      *os.File
 	domain       string
 	port         string
+	Anchor       string
 	isPrefork    bool
 	isProd       bool
-	logFile      *os.File
 }
 
 type AppConfig struct {
@@ -376,8 +376,8 @@ func imageWorker(workerID int, start time.Time, imageJobs <-chan *helpers.SafeIm
 }
 
 type syncBufWriter struct {
-	mu sync.Mutex
 	w  *bufio.Writer
+	mu sync.Mutex
 }
 
 func (s *syncBufWriter) Write(p []byte) (int, error) {
