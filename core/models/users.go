@@ -471,9 +471,10 @@ func (m *UserManager) Logout(c fiber.Ctx) error {
 	}
 	defer sess.Release()
 
-	if err := sess.Destroy(); err != nil {
+	if err := sess.Reset(); err != nil {
 		return err
 	}
+	c.Locals("user", nil)
 	return nil
 }
 

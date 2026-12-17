@@ -4,3 +4,4 @@
 - Tweaks
 - Reorder middleware
 - Tweaks
+- Fix session creation on logout
