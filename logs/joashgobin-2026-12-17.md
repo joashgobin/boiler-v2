@@ -6,3 +6,4 @@
 - Tweaks
 - Fix session creation on logout
 - Reorder base
+- Updated packages
