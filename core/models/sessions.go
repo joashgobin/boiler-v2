@@ -299,6 +299,12 @@ func (flash *Flash) SetMany(c fiber.Ctx, pairs map[string]any) error {
 
 func IncludeSessionLocals(store *session.Store) fiber.Handler {
 	return func(c fiber.Ctx) error {
+		path := c.Path()
+		if strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/.well-known/") {
+			return c.SendStatus(fiber.StatusNotFound)
+		}
+		// fmt.Println("path:", path)
+
 		c.Set("Cache-Control", "private,max-age=0")
 
 		sess, err := store.Get(c)

@@ -1362,6 +1362,40 @@ FLUSH PRIVILEGES;
 		}
 	}()
 
+	// init static file serving for dev server
+	if !config.IsProduction {
+
+		app.Get("/static/*", func(c fiber.Ctx) error {
+			return c.SendFile("./static/" + c.Params("*"))
+		})
+		// init static file serving
+		/*
+			app.Get("/static/*", static.New("./static", static.Config{
+				Compress:      false,
+				ByteRange:     true,
+				Browse:        true,
+				IndexNames:    []string{"index.html"},
+				CacheDuration: 31536000 * time.Second,
+				MaxAge:        31536000,
+					NotFoundHandler: func(c fiber.Ctx) error {
+						fmt.Printf("[STATIC 404] Method=%s Path=%s Wildcard=%s\n", c.Method(), c.Path(), c.Params("*"))
+						wd, _ := os.Getwd()
+						fmt.Printf("[STATIC 404] WD=%s | Looking for=%s\n", wd, filepath.Join("./static", c.Params("*")))
+						return c.Status(fiber.StatusNotFound).SendString("Asset not found")
+					},
+			}))
+
+			app.Get("/uploads/*", static.New("./uploads", static.Config{
+				Compress:      false,
+				ByteRange:     true,
+				Browse:        true,
+				IndexNames:    []string{"index.html"},
+				CacheDuration: 31536000 * time.Second,
+				MaxAge:        31536000,
+			}))
+		*/
+	}
+
 	// init fiber session middleware
 	sessEx := extractors.FromCookie("__Host-session_id_local_" + config.AppName + "_")
 	if config.IsProduction {
@@ -1439,39 +1473,6 @@ FLUSH PRIVILEGES;
 		})
 
 		app.Use(csrfMiddleware)
-	}
-
-	if !config.IsProduction {
-
-		app.Get("/static/*", func(c fiber.Ctx) error {
-			return c.SendFile("./static/" + c.Params("*"))
-		})
-		// init static file serving
-		/*
-			app.Get("/static/*", static.New("./static", static.Config{
-				Compress:      false,
-				ByteRange:     true,
-				Browse:        true,
-				IndexNames:    []string{"index.html"},
-				CacheDuration: 31536000 * time.Second,
-				MaxAge:        31536000,
-					NotFoundHandler: func(c fiber.Ctx) error {
-						fmt.Printf("[STATIC 404] Method=%s Path=%s Wildcard=%s\n", c.Method(), c.Path(), c.Params("*"))
-						wd, _ := os.Getwd()
-						fmt.Printf("[STATIC 404] WD=%s | Looking for=%s\n", wd, filepath.Join("./static", c.Params("*")))
-						return c.Status(fiber.StatusNotFound).SendString("Asset not found")
-					},
-			}))
-
-			app.Get("/uploads/*", static.New("./uploads", static.Config{
-				Compress:      false,
-				ByteRange:     true,
-				Browse:        true,
-				IndexNames:    []string{"index.html"},
-				CacheDuration: 31536000 * time.Second,
-				MaxAge:        31536000,
-			}))
-		*/
 	}
 
 	if config.Templates == nil {

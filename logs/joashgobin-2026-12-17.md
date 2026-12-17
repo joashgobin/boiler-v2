@@ -2,3 +2,4 @@
 
 - Updated valkey
 - Tweaks
+- Reorder middleware
