@@ -54,19 +54,26 @@ type User struct {
 }
 
 /*
+const maxBufferSize = 64 * 1024 * 4
+
 var bufPool = sync.Pool{
 	New: func() any {
-		return bytes.NewBuffer(make([]byte, 0, 512*8))
+		return new(bytes.Buffer)
 	},
 }
 
-const maxPooledCap = 64 * 1024 // 64 KB
+func getBuffer() *bytes.Buffer {
+	buf := bufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	return buf
+}
 
 func putBuffer(buf *bytes.Buffer) {
-	if buf.Cap() <= maxPooledCap {
-		buf.Reset()
-		bufPool.Put(buf)
+	if buf.Cap() > maxBufferSize {
+		return
 	}
+	buf.Reset()
+	bufPool.Put(buf)
 }
 
 func (m MetaMap) GobEncode() ([]byte, error) {
@@ -75,14 +82,14 @@ func (m MetaMap) GobEncode() ([]byte, error) {
 		fmt.Printf("meta encode time: %v\n", time.Since(start))
 	}()
 
-	buf := bufPool.Get().(*bytes.Buffer)
-	buf.Reset()
-	defer bufPool.Put(buf)
+	buf := getBuffer()
+	defer putBuffer(buf)
 
 	if err := gob.NewEncoder(buf).Encode(map[string]any(m)); err != nil {
 		return nil, err
 	}
-	out := bytes.Clone(buf.Bytes())
+	out := make([]byte, buf.Len())
+	copy(out, buf.Bytes())
 	return out, nil
 }
 
