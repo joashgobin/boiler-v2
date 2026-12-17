@@ -43,6 +43,14 @@ func IsValkeyBusyGroup(err error) bool {
 	return false
 }
 
+// IsValkeyNoPerm checks if it is a valkey NOPERM message.
+func IsValkeyNoPerm(err error) bool {
+	if ret, yes := IsValkeyErr(err); yes {
+		return ret.IsNoPerm()
+	}
+	return false
+}
+
 // IsValkeyErr is a handy method to check if the error is a valkey ERR response.
 func IsValkeyErr(err error) (ret *ValkeyError, ok bool) {
 	ret, ok = err.(*ValkeyError)
@@ -128,6 +136,13 @@ func (r *ValkeyError) IsNoScript() bool {
 // IsBusyGroup checks if it is a valkey BUSYGROUP message.
 func (r *ValkeyError) IsBusyGroup() bool {
 	return strings.HasPrefix(r.string(), "BUSYGROUP")
+}
+
+// IsNoPerm checks if it is a valkey NOPERM message: the ACL user may not run the command, or
+// access one of its keys or channels. Managed services such as Memorystore for Valkey also
+// reply with it to the commands they block, such as CONFIG SET or BGSAVE.
+func (r *ValkeyError) IsNoPerm() bool {
+	return strings.HasPrefix(r.string(), "NOPERM")
 }
 
 // NewResult returns a ValkeyResult with the provided ValkeyMessage and error. This is mostly useful for implementing
@@ -1269,7 +1284,7 @@ func (m *ValkeyMessage) AsStrMap() (map[string]string, error) {
 		for i := 0; i < len(m.values()); i += 2 {
 			k := m.values()[i]
 			v := m.values()[i+1]
-			r[k.string()] = v.string()
+			r[k.mapKey()] = v.string()
 		}
 		return r, nil
 	}
@@ -1289,13 +1304,13 @@ func (m *ValkeyMessage) AsIntMap() (map[string]int64, error) {
 		for i := 0; i < len(m.values()); i += 2 {
 			k := m.values()[i]
 			v := m.values()[i+1]
-			if k.typ == typeBlobString || k.typ == typeSimpleString {
+			if k.typ == typeBlobString || k.typ == typeSimpleString || k.typ == typeInteger {
 				if len(v.string()) != 0 {
-					if r[k.string()], err = strconv.ParseInt(v.string(), 10, 64); err != nil {
+					if r[k.mapKey()], err = strconv.ParseInt(v.string(), 10, 64); err != nil {
 						return nil, err
 					}
 				} else if v.typ == typeInteger || v.typ == typeNull {
-					r[k.string()] = v.intlen
+					r[k.mapKey()] = v.intlen
 				}
 			}
 		}
@@ -1548,10 +1563,11 @@ func (m *ValkeyMessage) ToAny() (any, error) {
 	case typeMap:
 		vs := make(map[string]any, len(m.values())/2)
 		for i := 0; i < len(m.values()); i += 2 {
+			k := m.values()[i].mapKey()
 			if v, err := m.values()[i+1].ToAny(); err != nil && !IsValkeyNil(err) {
-				vs[m.values()[i].string()] = err
+				vs[k] = err
 			} else {
-				vs[m.values()[i].string()] = v
+				vs[k] = v
 			}
 		}
 		return vs, nil
@@ -1625,6 +1641,15 @@ func (m *ValkeyMessage) setExpireAt(pttl int64) {
 	m.ttl[4] = byte(pttl >> 32)
 	m.ttl[5] = byte(pttl >> 40)
 	m.ttl[6] = byte(pttl >> 48)
+}
+
+// mapKey returns the key of a map entry as a string. Integer keys, such as the
+// buckets in a LATENCY HISTOGRAM reply, are formatted in base 10.
+func (m *ValkeyMessage) mapKey() string {
+	if m.typ == typeInteger {
+		return strconv.FormatInt(m.intlen, 10)
+	}
+	return m.string()
 }
 
 func toMap(values []ValkeyMessage) (map[string]ValkeyMessage, error) {

@@ -349,7 +349,7 @@ github.com/tinylib/msgp/gen
 github.com/tinylib/msgp/msgp
 github.com/tinylib/msgp/parse
 github.com/tinylib/msgp/printer
-# github.com/valkey-io/valkey-go v1.0.80
+# github.com/valkey-io/valkey-go v1.0.81
 ## explicit; go 1.26.0
 github.com/valkey-io/valkey-go
 github.com/valkey-io/valkey-go/internal/cmds
