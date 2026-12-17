@@ -59,32 +59,43 @@ func NewFlash(newStore *session.Store) *Flash {
 
 // Get checkpoint stored in user session otherwise return fallback
 func (flash *Flash) getCheckpoint(c fiber.Ctx, checkpointName string) string {
+	/*
+		finalReturn := "/"
+		fallback, exists := flash.checkpointFallbacks[checkpointName]
+			sess, err := flash.store.Get(c)
+			defer sess.Release()
+			if err != nil {
+				if exists {
+					return fallback
+				}
+				return finalReturn
+			}
+			value := sess.Get(checkpointName)
+			if value == nil {
+				if exists {
+					return fallback
+				}
+				return finalReturn
+			}
+			castedValue, ok := value.(string)
+			if !ok {
+				if exists {
+					return fallback
+				}
+				return finalReturn
+			}
+			return castedValue
+	*/
 	finalReturn := "/"
 	fallback, exists := flash.checkpointFallbacks[checkpointName]
-
-	sess, err := flash.store.Get(c)
-	defer sess.Release()
-	if err != nil {
+	value := flash.Get(c, checkpointName, fallback)
+	if value == "" {
 		if exists {
 			return fallback
 		}
 		return finalReturn
 	}
-	value := sess.Get(checkpointName)
-	if value == nil {
-		if exists {
-			return fallback
-		}
-		return finalReturn
-	}
-	castedValue, ok := value.(string)
-	if !ok {
-		if exists {
-			return fallback
-		}
-		return finalReturn
-	}
-	return castedValue
+	return value
 }
 
 // Create checkpoint along with its fallback URL

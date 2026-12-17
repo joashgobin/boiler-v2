@@ -6,3 +6,4 @@
 - Tidy
 - Tweaks
 - Updated packages
+- Updated flash strategy

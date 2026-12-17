@@ -53,6 +53,54 @@ type User struct {
 	ID             int
 }
 
+/*
+var bufPool = sync.Pool{
+	New: func() any {
+		return bytes.NewBuffer(make([]byte, 0, 512*8))
+	},
+}
+
+const maxPooledCap = 64 * 1024 // 64 KB
+
+func putBuffer(buf *bytes.Buffer) {
+	if buf.Cap() <= maxPooledCap {
+		buf.Reset()
+		bufPool.Put(buf)
+	}
+}
+
+func (m MetaMap) GobEncode() ([]byte, error) {
+	start := time.Now()
+	defer func() {
+		fmt.Printf("meta encode time: %v\n", time.Since(start))
+	}()
+
+	buf := bufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufPool.Put(buf)
+
+	if err := gob.NewEncoder(buf).Encode(map[string]any(m)); err != nil {
+		return nil, err
+	}
+	out := bytes.Clone(buf.Bytes())
+	return out, nil
+}
+
+func (m *MetaMap) GobDecode(data []byte) error {
+	start := time.Now()
+	defer func() {
+		fmt.Printf("meta decode time: %v\n", time.Since(start))
+	}()
+
+	var raw map[string]any
+	if err := gob.NewDecoder(bytes.NewReader(data)).Decode(&raw); err != nil {
+		return err
+	}
+	*m = MetaMap(raw)
+	return nil
+}
+*/
+
 type UserManager struct {
 	db    *sql.DB
 	store *session.Store
@@ -431,29 +479,36 @@ func (m *UserManager) Exists(email string) (bool, error) {
 
 func RequireRole(role string, store *session.Store, flash *Flash) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		sess, err := store.Get(c)
-		defer sess.Release()
-		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
-		}
+		/*
+				sess, err := store.Get(c)
+				defer sess.Release()
+				if err != nil {
+					return c.SendStatus(fiber.StatusInternalServerError)
+				}
 
-		user, ok := sess.Get("user").(User)
+				user, ok := sess.Get("user").(User)
 
-		// redirect if user value is not set in session
-		if !ok {
+			// redirect if user value is not set in session
+			if !ok {
+				flash.Set(c, "next-page", c.OriginalURL())
+				return c.Redirect().With("warning", "You need to be logged in").To("/login")
+			}
+		*/
+
+		user := flash.getUser(c)
+		if user.Name == "" || user.Email == "" {
 			flash.Set(c, "next-page", c.OriginalURL())
 			return c.Redirect().With("warning", "You need to be logged in").To("/login")
 		}
 
 		// redirect if user roles are not defined in session
-		roles := user.Roles
-		if roles == "" {
+		if user.Roles == "" {
 			flash.Set(c, "next-page", c.OriginalURL())
 			return c.Redirect().With("warning", "You need to be logged in").To("/login")
 		}
 
 		// redirect if user session does not specify the required role
-		if !strings.Contains(roles, "|"+role+"|") {
+		if !strings.Contains(user.Roles, "|"+role+"|") {
 			var roleWarning strings.Builder
 			roleWarning.WriteString("You need to be logged in as ")
 			roleWarning.WriteString(role)
