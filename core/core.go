@@ -1350,7 +1350,8 @@ FLUSH PRIVILEGES;
 	defer bufferedOutput.Flush()
 
 	app.Use(logger.New(logger.Config{
-		Format: "[${ip}]:${port} ${latency} -> ${status} - ${method} ${path}\n",
+		// Format: "[${ip}]:${port} ${latency} -> ${status} - ${method} ${path}\n",
+		Format: "${latency} -> ${status} - ${method} ${path}\n",
 		Stream: bufferedOutput,
 		CustomTags: map[string]logger.LogFunc{
 			"latency": func(output logger.Buffer, c fiber.Ctx, data *logger.Data, extraParam string) (int, error) {

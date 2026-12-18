@@ -10,3 +10,4 @@
 - Updated packages
 - Updated logger format
 - Updated syntax
+- Logger tweak
