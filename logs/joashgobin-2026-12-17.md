@@ -9,3 +9,4 @@
 - Updated packages
 - Updated packages
 - Updated logger format
+- Updated syntax
