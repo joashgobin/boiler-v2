@@ -8,3 +8,4 @@
 - Reorder base
 - Updated packages
 - Updated packages
+- Updated logger format
