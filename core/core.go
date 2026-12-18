@@ -1351,13 +1351,13 @@ FLUSH PRIVILEGES;
 
 	app.Use(logger.New(logger.Config{
 		// Format: "[${ip}]:${port} ${latency} -> ${status} - ${method} ${path}\n",
-		Format: "${latency} -> ${status} - ${method} ${path}\n",
+		Format: "${latency} | ${status} ${method} ${path}\n",
 		Stream: bufferedOutput,
 		CustomTags: map[string]logger.LogFunc{
 			"latency": func(output logger.Buffer, c fiber.Ctx, data *logger.Data, extraParam string) (int, error) {
 				d := data.Stop.Sub(data.Start)
 				ms := float64(d.Nanoseconds()) / 1e6
-				return fmt.Fprintf(output, "%8.2fms", ms)
+				return fmt.Fprintf(output, "%6.2fms", ms)
 			},
 		},
 	}))
