@@ -291,13 +291,13 @@ func (m *UserManager) AssignRole(email, role string) error {
 		return err
 	}
 
-	log.Infof("%s has roles: %s", email, roles)
+	// log.Infof("%s has roles: %s", email, roles)
 
 	newRoles := roles
 	if !strings.Contains(roles, "|"+role+"|") {
 		newRoles += "|" + role + "|"
 
-		log.Infof("setting new roles to: %s", newRoles)
+		// log.Infof("setting new roles to: %s", newRoles)
 
 		updateStmt := `UPDATE users
 		SET roles = ?
@@ -329,13 +329,13 @@ func (m *UserManager) RemoveRole(email, role string) error {
 		return err
 	}
 
-	log.Infof("%s has roles: %s", email, roles)
+	// log.Infof("%s has roles: %s", email, roles)
 
 	newRoles := roles
 	if strings.Contains(roles, "|"+role+"|") {
 		newRoles = strings.ReplaceAll(newRoles, "|"+role+"|", "")
 
-		log.Infof("setting new roles to: %s", newRoles)
+		// log.Infof("setting new roles to: %s", newRoles)
 
 		updateStmt := `UPDATE users
 		SET roles = ?
