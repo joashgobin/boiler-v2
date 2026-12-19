@@ -2,3 +2,4 @@
 
 - Updated packages
 - Comment out log
+- Tweak syntax for bank

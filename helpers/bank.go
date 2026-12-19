@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/gob"
 	"encoding/json/v2"
+	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v3/log"
@@ -72,25 +73,37 @@ func BytesToSlice[T any](bytes []byte) []T {
 	return decoded
 }
 
+var bufPool = sync.Pool{
+	New: func() any {
+		return new(bytes.Buffer)
+	},
+}
+
 func ToBytes(p any) []byte {
-	buf := bytes.Buffer{}
-	enc := gob.NewEncoder(&buf)
-	err := enc.Encode(p)
-	if err != nil {
+	buf := bufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer func() {
+		if buf.Cap() <= 64*1024 {
+			bufPool.Put(buf)
+		}
+	}()
+
+	if err := gob.NewEncoder(buf).Encode(p); err != nil {
 		log.Errorf("to bytes error: %v", err)
+		return []byte{}
 	}
-	// fmt.Println("uncompressed size (bytes): ", len(buf.Bytes()))
-	return buf.Bytes()
+	out := bytes.Clone(buf.Bytes())
+	return out
 }
 
 func FromBytes[T any](s []byte) T {
-	p := new(T)
+	var p T
 	dec := gob.NewDecoder(bytes.NewReader(s))
 	err := dec.Decode(&p)
 	if err != nil {
 		log.Errorf("to struct error: %v", err)
 	}
-	return *p
+	return p
 }
 
 func (b *Bank) Get[T any](key string, defaultValue T) T {
@@ -98,13 +111,13 @@ func (b *Bank) Get[T any](key string, defaultValue T) T {
 	if len(data) == 0 {
 		return defaultValue
 	}
-	p := new(T)
+	var p T
 	dec := gob.NewDecoder(bytes.NewReader(data))
 	err := dec.Decode(&p)
 	if err != nil {
 		return defaultValue
 	}
-	return *p
+	return p
 }
 
 func (b *Bank) GetSlice[T any](key string, defaultSlice []T) []T {
