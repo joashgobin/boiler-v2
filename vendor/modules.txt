@@ -175,7 +175,7 @@ github.com/fsnotify/fsnotify/internal
 ## explicit; go 1.25.0
 github.com/go-sql-driver/mysql
 github.com/go-sql-driver/mysql/internal/compression
-# github.com/go-viper/mapstructure/v2 v2.5.0
+# github.com/go-viper/mapstructure/v2 v2.6.0
 ## explicit; go 1.18
 github.com/go-viper/mapstructure/v2
 github.com/go-viper/mapstructure/v2/internal/errors

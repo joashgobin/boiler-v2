@@ -46,7 +46,7 @@ require (
 	github.com/aws/smithy-go v1.31.2 // indirect
 	github.com/fogleman/gg v1.3.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
-	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/gofiber/schema v1.11.3 // indirect
 	github.com/gofiber/template/v2 v2.2.0 // indirect
 	github.com/gofiber/utils/v2 v2.6.6 // indirect
