@@ -505,13 +505,13 @@ func RequireRole(role string, store *session.Store, flash *Flash) fiber.Handler 
 
 		user := flash.getUser(c)
 		if user.Name == "" || user.Email == "" {
-			flash.Set(c, "next-page", c.OriginalURL())
+			flash.set(c, "next-page", c.OriginalURL())
 			return c.Redirect().With("warning", "You need to be logged in").To("/login")
 		}
 
 		// redirect if user roles are not defined in session
 		if user.Roles == "" {
-			flash.Set(c, "next-page", c.OriginalURL())
+			flash.set(c, "next-page", c.OriginalURL())
 			return c.Redirect().With("warning", "You need to be logged in").To("/login")
 		}
 
@@ -520,7 +520,7 @@ func RequireRole(role string, store *session.Store, flash *Flash) fiber.Handler 
 			var roleWarning strings.Builder
 			roleWarning.WriteString("You need to be logged in as ")
 			roleWarning.WriteString(role)
-			flash.Set(c, "next-page", c.OriginalURL())
+			flash.set(c, "next-page", c.OriginalURL())
 			return c.Redirect().With("warning", roleWarning.String()).To("/login")
 		}
 		return c.Next()
