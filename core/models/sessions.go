@@ -297,6 +297,22 @@ func (flash *Flash) SetMany(c fiber.Ctx, pairs map[string]any) error {
 	return nil
 }
 
+func (flash *Flash) SetCookie(c fiber.Ctx, name, value string) {
+	c.Cookie(&fiber.Cookie{
+		Name:  name,
+		Value: value,
+		Path:  "/",
+		// Expires:  time.Now().Add(24 * time.Hour),
+		HTTPOnly: true,
+		Secure:   true,
+		SameSite: fiber.CookieSameSiteLaxMode,
+	})
+}
+
+func (flash *Flash) GetCookie(c fiber.Ctx, name, value string) string {
+	return c.Cookies(name, value)
+}
+
 func IncludeSessionLocals(store *session.Store) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		path := c.Path()
