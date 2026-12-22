@@ -309,8 +309,8 @@ func (flash *Flash) SetCookie(c fiber.Ctx, name, value string) {
 	})
 }
 
-func (flash *Flash) GetCookie(c fiber.Ctx, name, value string) string {
-	return c.Cookies(name, value)
+func (flash *Flash) GetCookie(c fiber.Ctx, name, defaultValue string) string {
+	return c.Cookies(name, defaultValue)
 }
 
 func IncludeSessionLocals(store *session.Store) fiber.Handler {
