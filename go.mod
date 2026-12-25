@@ -12,12 +12,12 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gofiber/fiber/v3 v3.8.0
 	github.com/gofiber/storage/valkey v0.6.0
-	github.com/gofiber/template/html/v3 v3.1.2
+	github.com/gofiber/template/html/v3 v3.1.3
 	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b
 	github.com/orisano/wyhash v1.1.0
 	github.com/pahanini/go-sitemap-generator v0.0.0-20161102132113-fe0794d1e806
 	github.com/pelletier/go-toml/v2 v2.4.3
-	github.com/resend/resend-go/v4 v4.20.0
+	github.com/resend/resend-go/v4 v4.20.1
 	github.com/spf13/viper v1.21.0
 	github.com/tdewolff/minify/v2 v2.25.0
 	github.com/wneessen/go-mail v0.8.2
@@ -43,12 +43,12 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3 // indirect
-	github.com/aws/smithy-go v1.32.0 // indirect
+	github.com/aws/smithy-go v1.32.1 // indirect
 	github.com/fogleman/gg v1.3.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/gofiber/schema v1.11.4 // indirect
-	github.com/gofiber/template/v2 v2.2.0 // indirect
+	github.com/gofiber/template/v2 v2.2.1 // indirect
 	github.com/gofiber/utils/v2 v2.6.7 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
