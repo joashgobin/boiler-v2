@@ -45,6 +45,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/storage/valkey"
+	valkeylib "github.com/valkey-io/valkey-go"
 )
 
 type Base struct {
@@ -564,8 +565,11 @@ FLUSH PRIVILEGES;
 	shelf := &helpers.ShelfModel{DB: db}
 
 	// init storage middleware
-	storage := valkey.New(valkey.Config{
-		InitAddress:        []string{"localhost:6379"},
+	var storage *valkey.Storage
+
+	defaultValkeyURL := "localhost:6379"
+	valkeyConfig := valkey.Config{
+		InitAddress:        []string{defaultValkeyURL},
 		AlwaysPipelining:   true,
 		ReadBufferEachConn: (1 << 20),
 		Username:           "",
@@ -573,7 +577,24 @@ FLUSH PRIVILEGES;
 		SelectDB:           0,
 		Reset:              false,
 		TLSConfig:          nil,
-	})
+	}
+	valkeyEnvURL := helpers.GetEnv("VALKEY_URL")
+	if strings.Contains(valkeyEnvURL, "unix:") {
+		log.Infof("using unix domain socket: %v", valkeyEnvURL)
+		opt, err := valkeylib.ParseURL(valkeyEnvURL)
+		if err != nil {
+			panic(err)
+		}
+		opt.PipelineMultiplex = 1
+		opt.CacheSizeEachConn = 16 * (1 << 20)
+		client, err := valkeylib.NewClient(opt)
+		if err != nil {
+			panic(err)
+		}
+		storage = valkey.NewFromConnection(client)
+	} else {
+		storage = valkey.New(valkeyConfig)
+	}
 
 	// init LRU
 	lru := helpers.NewLRU("")
