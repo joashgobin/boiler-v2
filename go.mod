@@ -20,6 +20,7 @@ require (
 	github.com/resend/resend-go/v4 v4.20.1
 	github.com/spf13/viper v1.21.0
 	github.com/tdewolff/minify/v2 v2.25.0
+	github.com/valkey-io/valkey-go v1.0.81
 	github.com/wneessen/go-mail v0.8.2
 	github.com/yeqown/go-qrcode/v2 v2.3.0
 	github.com/yeqown/go-qrcode/writer/standard v1.4.0
@@ -64,7 +65,6 @@ require (
 	github.com/subosito/gotenv v1.6.0 // indirect
 	github.com/tdewolff/parse/v2 v2.25.0 // indirect
 	github.com/tinylib/msgp v1.6.5 // indirect
-	github.com/valkey-io/valkey-go v1.0.81 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasthttp v1.84.0 // indirect
 	github.com/yeqown/reedsolomon v1.0.0 // indirect
