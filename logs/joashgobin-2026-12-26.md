@@ -2,3 +2,4 @@
 
 - Added unix domain socket support for valkey
 - Updated configs
+- Updated config

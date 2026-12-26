@@ -577,6 +577,7 @@ FLUSH PRIVILEGES;
 		SelectDB:           0,
 		Reset:              false,
 		TLSConfig:          nil,
+		PipelineMultiplex:  2,
 	}
 	valkeyEnvURL := helpers.GetEnv("VALKEY_URL")
 	if strings.Contains(valkeyEnvURL, "unix:") {
@@ -585,8 +586,10 @@ FLUSH PRIVILEGES;
 		if err != nil {
 			panic(err)
 		}
-		opt.PipelineMultiplex = 1
-		opt.CacheSizeEachConn = 16 * (1 << 20)
+		opt.PipelineMultiplex = 2
+		opt.AlwaysPipelining = true
+		opt.ReadBufferEachConn = 1 << 20
+		opt.SelectDB = 0
 		client, err := valkeylib.NewClient(opt)
 		if err != nil {
 			panic(err)
