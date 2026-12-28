@@ -115,7 +115,7 @@ github.com/aws/aws-sdk-go-v2/service/sts
 github.com/aws/aws-sdk-go-v2/service/sts/internal/endpoints
 github.com/aws/aws-sdk-go-v2/service/sts/schemas
 github.com/aws/aws-sdk-go-v2/service/sts/types
-# github.com/aws/smithy-go v1.32.1
+# github.com/aws/smithy-go v1.33.0
 ## explicit; go 1.25
 github.com/aws/smithy-go
 github.com/aws/smithy-go/auth
@@ -357,11 +357,13 @@ github.com/valkey-io/valkey-go/internal/util
 # github.com/valyala/bytebufferpool v1.0.0
 ## explicit
 github.com/valyala/bytebufferpool
-# github.com/valyala/fasthttp v1.84.0
+# github.com/valyala/fasthttp v1.85.0
 ## explicit; go 1.26.0
 github.com/valyala/fasthttp
 github.com/valyala/fasthttp/fasthttpadaptor
 github.com/valyala/fasthttp/fasthttputil
+github.com/valyala/fasthttp/internal/hijack
+github.com/valyala/fasthttp/internal/trailer
 github.com/valyala/fasthttp/prefork
 github.com/valyala/fasthttp/reuseport
 github.com/valyala/fasthttp/stackless
@@ -374,7 +376,7 @@ github.com/wneessen/go-mail/internal/ntlm
 github.com/wneessen/go-mail/internal/pkcs7
 github.com/wneessen/go-mail/log
 github.com/wneessen/go-mail/smtp
-# github.com/yeqown/go-qrcode/v2 v2.3.0
+# github.com/yeqown/go-qrcode/v2 v2.3.1
 ## explicit; go 1.19
 github.com/yeqown/go-qrcode/v2
 # github.com/yeqown/go-qrcode/writer/standard v1.4.0
