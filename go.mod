@@ -23,7 +23,7 @@ require (
 	github.com/valkey-io/valkey-go v1.0.81
 	github.com/wneessen/go-mail v0.8.2
 	github.com/yeqown/go-qrcode/v2 v2.3.1
-	github.com/yeqown/go-qrcode/writer/standard v1.4.0
+	github.com/yeqown/go-qrcode/writer/standard v1.4.1
 	github.com/zeebo/xxh3 v1.2.1
 	golang.org/x/crypto v0.62.0
 )
