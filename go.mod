@@ -4,14 +4,14 @@ go 1.27.5
 
 require (
 	github.com/a-h/templ v0.3.1118
-	github.com/aws/aws-sdk-go-v2 v1.51.3
-	github.com/aws/aws-sdk-go-v2/config v1.34.4
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.4
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.4
+	github.com/aws/aws-sdk-go-v2 v1.51.4
+	github.com/aws/aws-sdk-go-v2/config v1.34.5
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.5
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.5
 	github.com/elastic/go-freelru v0.16.0
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/gofiber/fiber/v3 v3.8.0
-	github.com/gofiber/storage/valkey v0.6.0
+	github.com/gofiber/storage/valkey v0.6.1
 	github.com/gofiber/template/html/v3 v3.1.3
 	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b
 	github.com/orisano/wyhash v1.1.0
@@ -19,7 +19,7 @@ require (
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/resend/resend-go/v4 v4.20.1
 	github.com/spf13/viper v1.21.0
-	github.com/tdewolff/minify/v2 v2.25.0
+	github.com/tdewolff/minify/v2 v2.25.1
 	github.com/valkey-io/valkey-go v1.0.81
 	github.com/wneessen/go-mail v0.8.2
 	github.com/yeqown/go-qrcode/v2 v2.3.1
@@ -31,24 +31,24 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/BurntSushi/toml v1.4.1-0.20240526193622-a339e1f7089c // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.3 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.18 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.33 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.22 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.3 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.16.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.41.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.57.4 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.4 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.19 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.34 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.23 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.4 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.16.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.41.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sts v1.57.5 // indirect
 	github.com/aws/smithy-go v1.33.1 // indirect
 	github.com/fogleman/gg v1.3.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
-	github.com/gofiber/schema v1.11.4 // indirect
+	github.com/gofiber/schema v1.11.5 // indirect
 	github.com/gofiber/template/v2 v2.2.1 // indirect
 	github.com/gofiber/utils/v2 v2.7.0 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect

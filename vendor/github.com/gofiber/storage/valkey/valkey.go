@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -180,17 +181,34 @@ func (s *Storage) SetWithContext(ctx context.Context, key string, val []byte, ex
 	if len(key) <= 0 || len(val) <= 0 {
 		return nil
 	}
-	// Copy key when ctx can end: a command still queued then is written after the call returned,
-	// and Fiber's pooled buffers may be reused by that time. string(val) already copies the value.
-	if ctx.Done() != nil {
-		key = strings.Clone(key)
-	}
+	// Copy key and val: when the connection breaks or ctx ends, the client can still be reading the command after
+	// Do returned, and the caller's buffers may be reused by that time.
+	buf := setBuffers.Get().(*[]byte)
+	data := slices.Grow((*buf)[:0], len(key)+len(val))
+	data = append(append(data, key...), val...)
+	args := valkey.BinaryString(data)
+
+	cmd := s.db.B().Set().Key(args[:len(key)]).Value(args[len(key):])
+	var err error
 	if exp <= 0 {
-		return s.db.Do(ctx, s.db.B().Set().Key(key).Value(string(val)).Build()).Error()
+		err = s.db.Do(ctx, cmd.Build()).Error()
+	} else {
+		err = s.db.Do(ctx, cmd.PxMilliseconds(expirationMilliseconds(exp)).Build()).Error()
 	}
 
-	return s.db.Do(ctx, s.db.B().Set().Key(key).Value(string(val)).PxMilliseconds(expirationMilliseconds(exp)).Build()).Error()
+	// A command the server confirmed is not read again, except by a client of the caller's that keeps its commands.
+	if err == nil && s.ownsDB && cap(data) <= maxPooledBuffer {
+		*buf = data
+		setBuffers.Put(buf)
+	}
+	return err
 }
+
+// maxPooledBuffer is the largest buffer Set keeps for the next call, so one large value does not stay in memory.
+const maxPooledBuffer = 64 << 10
+
+// setBuffers holds the buffers Set copies its key and value to.
+var setBuffers = sync.Pool{New: func() any { return new([]byte) }}
 
 // expirationMilliseconds converts exp for PX: EX truncates to seconds, and a Duration round trip overflowed int64.
 func expirationMilliseconds(exp time.Duration) int64 {
@@ -214,7 +232,7 @@ func (s *Storage) DeleteWithContext(ctx context.Context, key string) error {
 	if len(key) <= 0 {
 		return nil
 	}
-	// Copy key when ctx can end, as in SetWithContext.
+	// Copy key when ctx can end, as in GetWithContext.
 	if ctx.Done() != nil {
 		key = strings.Clone(key)
 	}
@@ -234,8 +252,8 @@ var errIncrementExpiration = errors.New("valkey: increment needs a positive expi
 // expiry ARGV[2] (ms), so a counter never exists without one; it creates none for
 // a delta below 1. A credit, a delta below 0, applies only while the counter has
 // at most ARGV[2] left and stays at 0 or above. It returns the count, read back as
-// a string so it stays exact, and the milliseconds left. Apart from that SET, it
-// is the script of the redis driver.
+// a string so it stays exact, and the milliseconds left. It is the script of the
+// redis driver.
 const incrementLua = `
 local ttl = redis.call('PTTL', KEYS[1])
 local delta = tonumber(ARGV[1])
@@ -285,7 +303,7 @@ func (s *Storage) IncrementWithContext(ctx context.Context, key string, delta in
 	if exp <= 0 {
 		return 0, 0, errIncrementExpiration
 	}
-	// Copy key when ctx can end, as in SetWithContext.
+	// Copy key when ctx can end, as in GetWithContext.
 	if ctx.Done() != nil {
 		key = strings.Clone(key)
 	}
