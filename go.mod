@@ -48,9 +48,9 @@ require (
 	github.com/fogleman/gg v1.3.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
-	github.com/gofiber/schema v1.11.5 // indirect
+	github.com/gofiber/schema v1.11.6 // indirect
 	github.com/gofiber/template/v2 v2.2.2 // indirect
-	github.com/gofiber/utils/v2 v2.7.0 // indirect
+	github.com/gofiber/utils/v2 v2.8.0 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.21.0 // indirect

@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"runtime"
+
 	"github.com/gofiber/utils/v2/internal/unsafeconv"
 	"github.com/gofiber/utils/v2/simd"
 	"github.com/gofiber/utils/v2/swar"
@@ -12,7 +14,12 @@ const (
 	tabLanes       = uint64('\t') * swar.Ones
 )
 
-// Dispatch below gates on simd.MinLen, the single source of truth for the AVX2 crossover.
+// nonQuotable holds the bytes IndexNonQuotable looks for.
+var nonQuotable = simd.NewByteSet(func(c byte) bool {
+	return c == '\\' || c == '"' || (c < 0x20 && c != '\t') || c == 0x7f
+})
+
+// Both functions below dispatch on simd.MinLen, the constant that sets the AVX2 crossover.
 
 // IsASCII reports whether s contains only ASCII bytes (no byte >= 0x80).
 // It mirrors simd.isASCIIGeneric; retune both together.
@@ -63,6 +70,9 @@ func IsASCII[S byteSeq](s S) bool {
 // bytes >= 0x80 are quotable.
 func IndexNonQuotable[S byteSeq](s S) int {
 	n := len(s)
+	if n >= simd.MinLen && (simd.Accelerated() || runtime.GOARCH == "arm64") {
+		return IndexIn(s, nonQuotable)
+	}
 	i := 0
 	for ; i <= n-16; i += 16 {
 		// Pinned window: constant-offset loads skip bounds checks (see swar.Load8).
@@ -98,8 +108,9 @@ func IndexNonQuotable[S byteSeq](s S) int {
 	return -1
 }
 
-// nonQuotableMask is, like swar.ZeroLanes, exact in and below its first marked
-// lane, which is all IndexNonQuotable consumes.
+// nonQuotableMask marks the lanes IndexNonQuotable looks for. Like
+// swar.ZeroLanes, it can be wrong above the first marked lane, and
+// IndexNonQuotable only reads that one.
 func nonQuotableMask(w uint64) uint64 {
 	return controlLanes(w)&otherLanes(w, tabLanes) | swar.ZeroLanes(w^quoteLanes) | swar.ZeroLanes(w^backslashLanes)
 }
