@@ -154,6 +154,11 @@ prof/heap:
 	@-curl http://localhost:<port>/profiler/debug/pprof/heap > heap.pprof
 	@-go tool pprof heap.pprof
 
+## prof/alloc: profile cumulative allocations
+.PHONY: prof/alloc
+prof/alloc:
+	@-go tool pprof -top -cum -alloc_space http://localhost:<port>/profiler/debug/pprof/allocs
+
 ## prof/allocs: profile allocations
 .PHONY: prof/allocs
 prof/allocs:
