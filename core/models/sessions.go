@@ -4,10 +4,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/log"
 	"github.com/gofiber/fiber/v3/middleware/csrf"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/joashgobin/boiler-v2/helpers"
@@ -343,25 +341,27 @@ func IncludeSessionLocals(store *session.Store) fiber.Handler {
 			}
 		*/
 
-		updatedSession := false
+		/*
+			updatedSession := false
 
-		if user == nil {
-			// start := time.Now()
-			if sess.Get("idleUpdated") == nil {
-				// log.Info("updated idle timeout")
-				sess.SetIdleTimeout(time.Second * 90)
-				sess.Set("idleUpdated", true)
-				updatedSession = true
+			if user == nil {
+				// start := time.Now()
+				if sess.Get("idleUpdated") == nil {
+					// log.Info("updated idle timeout")
+					sess.SetIdleTimeout(time.Second * 90)
+					sess.Set("idleUpdated", true)
+					updatedSession = true
+				}
+				// fmt.Println("update idle timeout:", time.Since(start))
 			}
-			// fmt.Println("update idle timeout:", time.Since(start))
-		}
 
-		// save session once if any changes were made
-		if updatedSession {
-			if err := sess.Save(); err != nil {
-				log.Errorf("error updating session info: %v", err)
+			// save session once if any changes were made
+			if updatedSession {
+				if err := sess.Save(); err != nil {
+					log.Errorf("error updating session info: %v", err)
+				}
 			}
-		}
+		*/
 
 		return c.Next()
 	}

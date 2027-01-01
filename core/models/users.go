@@ -14,6 +14,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/log"
+	"github.com/gofiber/fiber/v3/middleware/csrf"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/joashgobin/boiler-v2/helpers"
 	"golang.org/x/crypto/bcrypt"
@@ -111,6 +112,7 @@ func (m *MetaMap) GobDecode(data []byte) error {
 type UserManager struct {
 	db    *sql.DB
 	store *session.Store
+	// UserIdleTimeout time.Duration
 }
 
 func NewUserManager(newDB *sql.DB, newStore *session.Store) *UserManager {
@@ -409,6 +411,7 @@ func (m *UserManager) EmailLoginAs(c fiber.Ctx, email string) (User, error) {
 
 	user.HashedPassword = nil
 	sess.Set("user", user)
+	// sess.SetIdleTimeout(m.UserIdleTimeout)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 
 	if err := sess.Save(); err != nil {
@@ -434,6 +437,7 @@ func (m *UserManager) LoginAs(c fiber.Ctx, email, password string) (User, error)
 
 	user.HashedPassword = nil
 	sess.Set("user", user)
+	// sess.SetIdleTimeout(m.UserIdleTimeout)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 
 	if err := sess.Save(); err != nil {
@@ -455,6 +459,7 @@ func (m *UserManager) LoginAsUser(c fiber.Ctx, user User) error {
 
 	user.HashedPassword = nil
 	sess.Set("user", user)
+	// sess.SetIdleTimeout(m.UserIdleTimeout)
 	// sess.SetIdleTimeout(m.sessionIdleTimeout)
 
 	if err := sess.Save(); err != nil {
@@ -465,6 +470,9 @@ func (m *UserManager) LoginAsUser(c fiber.Ctx, user User) error {
 }
 
 func (m *UserManager) Logout(c fiber.Ctx) error {
+	if h := csrf.HandlerFromContext(c); h != nil {
+		h.DeleteToken(c)
+	}
 	sess, err := m.store.Get(c)
 	if err != nil {
 		return err

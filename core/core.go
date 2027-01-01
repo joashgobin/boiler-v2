@@ -566,22 +566,30 @@ FLUSH PRIVILEGES;
 
 	// init storage middleware
 	var storage *valkey.Storage
+	var csrfStorage *valkey.Storage
 
 	defaultValkeyURL := "localhost:6379"
 	valkeyConfig := valkey.Config{
 		InitAddress:        []string{defaultValkeyURL},
 		AlwaysPipelining:   true,
 		ReadBufferEachConn: (1 << 20),
-		Username:           "",
-		Password:           "",
 		SelectDB:           0,
 		Reset:              false,
-		TLSConfig:          nil,
 		PipelineMultiplex:  2,
 	}
+	csrfValkeyConfig := valkey.Config{
+		InitAddress:        []string{defaultValkeyURL},
+		AlwaysPipelining:   true,
+		ReadBufferEachConn: (1 << 20),
+		SelectDB:           1,
+		Reset:              false,
+		PipelineMultiplex:  1,
+	}
+
 	valkeyEnvURL := helpers.GetEnv("VALKEY_URL")
 	if strings.Contains(valkeyEnvURL, "unix:") {
 		log.Infof("using unix domain socket: %v", valkeyEnvURL)
+
 		opt, err := valkeylib.ParseURL(valkeyEnvURL)
 		if err != nil {
 			panic(err)
@@ -594,9 +602,18 @@ FLUSH PRIVILEGES;
 		if err != nil {
 			panic(err)
 		}
+
+		opt.PipelineMultiplex = 1
+		opt.SelectDB = 1
+		csrfClient, err := valkeylib.NewClient(opt)
+		if err != nil {
+			panic(err)
+		}
 		storage = valkey.NewFromConnection(client)
+		csrfStorage = valkey.NewFromConnection(csrfClient)
 	} else {
 		storage = valkey.New(valkeyConfig)
+		csrfStorage = valkey.New(csrfValkeyConfig)
 	}
 
 	// init LRU
@@ -1435,7 +1452,7 @@ FLUSH PRIVILEGES;
 	}
 
 	sessionIdleTimeout := time.Minute * 15
-	sessionAbsoluteTimeout := time.Hour * 3
+	sessionAbsoluteTimeout := time.Hour * 6
 	if config.SessionAbsoluteTimeout != 0 {
 		sessionAbsoluteTimeout = config.SessionAbsoluteTimeout
 	}
@@ -1489,9 +1506,10 @@ FLUSH PRIVILEGES;
 				// extractors.FromQuery("csrf"),
 				extractors.FromForm("csrf"),
 			),
-			Session:        sessionStore,
-			ErrorHandler:   csrfErrorHandler,
-			Storage:        storage,
+			// Session:        sessionStore,
+			ErrorHandler: csrfErrorHandler,
+			// Storage:        storage,
+			Storage:        csrfStorage,
 			SingleUseToken: true,
 			TrustedOrigins: []string{
 				"http://127.0.0.1",
